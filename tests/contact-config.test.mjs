@@ -11,7 +11,7 @@ import { chromium } from 'playwright-core';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
-const PAGES = fs.readdirSync(ROOT).filter((f) => f.endsWith('.html'));
+const PAGES = fs.readdirSync(ROOT).filter((f) => f.endsWith('.html') && !/^google[0-9a-f]+.html$/.test(f));
 
 // Carrega o contact-config.js real num sandbox mínimo (sem DOM).
 function loadConfig() {

@@ -27,7 +27,7 @@ const OLD_PATTERNS = [
 const TRACKED = execFileSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8' })
   .split('\n').filter(Boolean)
   .filter((f) => /\.(html|js|mjs|json|md|css)$/.test(f) && f !== 'package-lock.json' && f !== SELF);
-const PAGES = fs.readdirSync(ROOT).filter((f) => f.endsWith('.html'));
+const PAGES = fs.readdirSync(ROOT).filter((f) => f.endsWith('.html') && !/^google[0-9a-f]+.html$/.test(f));
 
 test('nenhum arquivo versionado contém o número antigo', () => {
   const hits = [];
