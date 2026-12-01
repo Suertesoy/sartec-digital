@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const PAGES = fs.readdirSync(ROOT).filter((f) => f.endsWith('.html'));
+export const PAGES = fs.readdirSync(ROOT).filter((f) => f.endsWith('.html') && !/^google[0-9a-f]+.html$/.test(f));
 export const REGISTRY = fs.readFileSync(path.join(ROOT, 'tests/fixtures/registry.json'), 'utf8');
 export const CONSENT_KEY = 'lac_consent_v1';
 

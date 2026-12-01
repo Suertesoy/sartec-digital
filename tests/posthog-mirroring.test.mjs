@@ -253,7 +253,7 @@ test('snippet real: analytics.js inicializa com token/host/config corretos e a r
 });
 
 test('todas as páginas públicas carregam consent.js e depois analytics.js (adiados) no <head>', () => {
-  const htmls = fs.readdirSync(ROOT).filter((f) => f.endsWith('.html'));
+  const htmls = fs.readdirSync(ROOT).filter((f) => f.endsWith('.html') && !/^google[0-9a-f]+.html$/.test(f));
   assert.ok(htmls.length >= 10, `esperava >=10 páginas, achei ${htmls.length}`);
   const tag = '<script src="analytics.js?v=3" defer></script>';
   for (const f of htmls) {
