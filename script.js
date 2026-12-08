@@ -544,6 +544,85 @@ const I18N = {
     almeidaPageHistory: `Nossa história`,
     almeidaPageContact: `Contato por unidade`,
     almeidaResultText: `O site foi desenvolvido, inclusive em inglês, e está publicado em ambiente de homologação para validação do cliente. A publicação definitiva — domínio e infraestrutura — ainda será decidida com o Grupo Almeida; por isso não há resultados de uso a apresentar.`,
+
+    // ── CATÁLOGO DIGITAL (catalogo-digital.html + links internos) ──
+    catDocTitle: `Catálogo digital sob medida — L A Cabral`,
+    catMetaDesc: `Catálogo digital sob medida para apresentar produtos, receber pedidos de orçamento ou vender pelo seu próprio canal, adaptado à forma como sua empresa trabalha.`,
+    catCrossLink: `Conheça o catálogo digital sob medida →`,
+    catHeroTag: `Para apresentar, orçar ou vender`,
+    catHeroTitle: `Catálogo digital sob medida para o seu negócio.`,
+    catHeroText: `Apresente seus produtos, receba solicitações de orçamento ou venda pelo seu próprio canal. Desenvolvemos uma experiência digital que acompanha a forma como sua empresa trabalha.`,
+    catCtaTalk: `Conversar sobre meu catálogo`,
+    catHeroExamples: `Ver exemplos ↓`,
+    catMockCategory: `Categoria · Opções`,
+    catMockName: `Seu produto ou serviço`,
+    catMockDesc: `Foto, descrição e informações que ajudam a escolher.`,
+    catMockExplore: `Conhecer: ver detalhes`,
+    catMockQuote: `Orçar: adicionar à lista`,
+    catMockBuy: `Comprar: fazer o pedido`,
+    catMockCaption: `Ilustração: o mesmo item, três próximos passos.`,
+    catFormatsHeading: `O que seu cliente precisa fazer no catálogo?`,
+    catFormatAVerb: `Conhecer`,
+    catFormatAName: `Catálogo expositivo`,
+    catFormatAText: `Categorias, fotos e informações para encontrar e comparar opções.`,
+    catFormatBVerb: `Pedir orçamento`,
+    catFormatBName: `Catálogo interativo para orçamento`,
+    catFormatBText: `O cliente escolhe itens, informa quantidades e detalhes e envia a lista organizada.`,
+    catFormatCVerb: `Comprar`,
+    catFormatCName: `Canal próprio de vendas`,
+    catFormatCText: `Pedidos no seu canal, com personalização e integração à operação quando o projeto pedir.`,
+    catFormatLink: `Conversar sobre este formato`,
+    catFormatsNote: `Os três formatos podem ser adaptados à sua marca e às suas regras.`,
+    catDiagLink: `Em dúvida? Faça o diagnóstico →`,
+    catDiagSupport: `11 perguntas sobre a operação. Pede nome, e-mail e WhatsApp.`,
+    catExamplesHeading: `Veja na prática`,
+    catExamplesIntro: `Dois projetos que mostram partes diferentes do que um catálogo pode fazer.`,
+    catSartecBadge: `Projeto entregue · orçamento pelo WhatsApp`,
+    catSartecText: `A pessoa monta a lista e a equipe confirma opções e valores pelo WhatsApp.`,
+    catSartecCaption: `Captura da página inicial do site da Sartec.`,
+    catSartecBtn: `Ver o projeto →`,
+    catPescaBadge: `Demonstração interativa`,
+    catPescaText: `Da escolha do produto ao painel de pedidos.`,
+    catPescaBtn: `Explorar a demonstração`,
+    catPescaNotice: `Demonstração com dados fictícios. Pagamentos e comunicação são simulados: nada é cobrado nem enviado. Abre em nova guia.`,
+    catPescaCase: `Ler o case →`,
+    catBenefitsHeading: `Por que ter um catálogo próprio`,
+    catBenefit1Title: `Produtos bem apresentados`,
+    catBenefit1Text: `Informações reunidas e fáceis de percorrer.`,
+    catBenefit2Title: `Pedidos com mais contexto`,
+    catBenefit2Text: `Pode reduzir perguntas repetidas e organizar o que chega.`,
+    catBenefit3Title: `Sua marca e suas regras`,
+    catBenefit3Text: `Você define como a experiência funciona.`,
+    catBenefit4Title: `Soma ao que já existe`,
+    catBenefit4Text: `O link acompanha WhatsApp, redes e anúncios, e a solução pode complementar as ferramentas que você já usa.`,
+    catCustomHeading: `Adaptado ao seu negócio`,
+    catCustom1: `Identidade, categorias, informações de cada item, opções, próximo passo e integrações são definidos para a forma como sua empresa trabalha.`,
+    catCustom2: `O projeto pode incluir uma área administrativa para você atualizar produtos, preços, informações e disponibilidade, conforme o escopo contratado.`,
+    catCustom3: `É possível começar com uma solução mais simples e evoluí-la depois.`,
+    catMethodHeading: `Você conversa com quem desenvolve`,
+    catMethodScope: `O escopo e o orçamento são definidos depois de entender como você vende.`,
+    catMethodLink: `Como trabalhamos →`,
+    catFaqHeading: `Perguntas frequentes`,
+    catFaqQ1: `Já vendo pelo WhatsApp. Preciso mudar?`,
+    catFaqA1: `Não. O catálogo pode organizar o que chega à conversa.`,
+    catFaqQ2: `Preciso abandonar redes sociais ou marketplace?`,
+    catFaqA2: `Não. O catálogo pode funcionar junto com os canais e as ferramentas que você já usa.`,
+    catFaqQ3: `Preciso de pagamento online?`,
+    catFaqA3: `Não para apresentar produtos ou receber pedidos de orçamento.`,
+    catFaqQ4: `Serve para o meu segmento?`,
+    catFaqA4: `Depende de como seus produtos ou serviços são escolhidos. Começamos entendendo isso.`,
+    catFaqQ5: `Consigo atualizar os produtos sem depender de vocês?`,
+    catFaqA5: `O projeto pode incluir uma área administrativa para atualizar produtos, preços, informações e disponibilidade, conforme o escopo contratado.`,
+    catFaqQ6: `Quanto custa?`,
+    catFaqA6: `Depende do formato, do conteúdo e das integrações. O valor é apresentado na proposta comercial.`,
+    catFaqQ7: `Há custo recorrente?`,
+    catFaqA7: `Depende da infraestrutura, das integrações e da manutenção que o projeto exigir. Esses custos são apresentados na proposta comercial.`,
+    catFaqQ8: `Qual é o prazo?`,
+    catFaqA8: `Depende da complexidade e dos requisitos do projeto.`,
+    catFinalHeading: `Conte como sua empresa vende hoje.`,
+    catFinalText: `A conversa começa pelo WhatsApp, direto com quem desenvolve.`,
+    catFinalDiag: `Prefere começar pelo diagnóstico? →`,
+    catFloatAria: `Conversar sobre meu catálogo no WhatsApp`,
   },
 
   en: {
@@ -1084,6 +1163,85 @@ const I18N = {
     almeidaPageHistory: `Our history`,
     almeidaPageContact: `Contact by unit`,
     almeidaResultText: `The website has been built, including in English, and is published in a staging environment for client validation. Final publication — domain and infrastructure — is still to be decided with Grupo Almeida, so there are no usage results to show.`,
+
+    // ── CATÁLOGO DIGITAL (catalogo-digital.html + links internos) ──
+    catDocTitle: `Custom digital catalog — L A Cabral`,
+    catMetaDesc: `A custom digital catalog to showcase products, receive quote requests or sell through your own channel, shaped around how your business works.`,
+    catCrossLink: `See the custom digital catalog →`,
+    catHeroTag: `Showcase, quote or sell`,
+    catHeroTitle: `A custom digital catalog for your business.`,
+    catHeroText: `Showcase your products, receive quote requests or sell through your own channel. We build a digital experience that follows the way your business works.`,
+    catCtaTalk: `Talk about my catalog`,
+    catHeroExamples: `See examples ↓`,
+    catMockCategory: `Category · Options`,
+    catMockName: `Your product or service`,
+    catMockDesc: `Photo, description and details that help people choose.`,
+    catMockExplore: `Explore: view details`,
+    catMockQuote: `Quote: add to the list`,
+    catMockBuy: `Buy: place the order`,
+    catMockCaption: `Illustration: one item, three next steps.`,
+    catFormatsHeading: `What do your customers need to do in the catalog?`,
+    catFormatAVerb: `Explore`,
+    catFormatAName: `Showcase catalog`,
+    catFormatAText: `Categories, photos and details to find and compare options.`,
+    catFormatBVerb: `Request a quote`,
+    catFormatBName: `Interactive quote catalog`,
+    catFormatBText: `Customers pick items, add quantities and details, and send an organized list.`,
+    catFormatCVerb: `Buy`,
+    catFormatCName: `Your own sales channel`,
+    catFormatCText: `Orders on your own channel, with customization and integration with your operation when the project calls for it.`,
+    catFormatLink: `Talk about this format`,
+    catFormatsNote: `All three formats can be adapted to your brand and your rules.`,
+    catDiagLink: `Not sure yet? Take the diagnostic →`,
+    catDiagSupport: `11 questions about your operation. It asks for your name, email and WhatsApp.`,
+    catExamplesHeading: `See it in practice`,
+    catExamplesIntro: `Two projects that show different parts of what a catalog can do.`,
+    catSartecBadge: `Delivered project · quotes via WhatsApp`,
+    catSartecText: `Customers build their list, and the team confirms options and prices on WhatsApp.`,
+    catSartecCaption: `Capture of the Sartec website homepage.`,
+    catSartecBtn: `View the project →`,
+    catPescaBadge: `Interactive demo`,
+    catPescaText: `From choosing a product to the order dashboard.`,
+    catPescaBtn: `Explore the demo`,
+    catPescaNotice: `Demo with fictitious data. Payments and messages are simulated: nothing is charged or sent. Opens in a new tab.`,
+    catPescaCase: `Read the case study →`,
+    catBenefitsHeading: `Why have your own catalog`,
+    catBenefit1Title: `Well-presented products`,
+    catBenefit1Text: `Information in one place, easy to browse.`,
+    catBenefit2Title: `Requests with more context`,
+    catBenefit2Text: `It can cut down repeated questions and organize what comes in.`,
+    catBenefit3Title: `Your brand, your rules`,
+    catBenefit3Text: `You decide how the experience works.`,
+    catBenefit4Title: `Adds to what you already have`,
+    catBenefit4Text: `The link works alongside WhatsApp, social media and ads, and the solution can complement the tools you already use.`,
+    catCustomHeading: `Shaped around your business`,
+    catCustom1: `Visual identity, categories, item details, options, next step and integrations are defined around the way your business works.`,
+    catCustom2: `The project can include an admin area where you update products, prices, information and availability, depending on the agreed scope.`,
+    catCustom3: `You can start with a simpler solution and expand it later.`,
+    catMethodHeading: `You talk to the person who builds it`,
+    catMethodScope: `Scope and price are defined after we understand how you sell.`,
+    catMethodLink: `How we work →`,
+    catFaqHeading: `Frequently asked questions`,
+    catFaqQ1: `I already sell on WhatsApp. Do I have to change?`,
+    catFaqA1: `No. The catalog can organize what arrives in the conversation.`,
+    catFaqQ2: `Do I have to give up social media or marketplaces?`,
+    catFaqA2: `No. The catalog can work alongside the channels and tools you already use.`,
+    catFaqQ3: `Do I need online payment?`,
+    catFaqA3: `Not to showcase products or receive quote requests.`,
+    catFaqQ4: `Will it work for my industry?`,
+    catFaqA4: `It depends on how people choose your products or services. We start by understanding that.`,
+    catFaqQ5: `Can I update products without relying on you?`,
+    catFaqA5: `The project can include an admin area to update products, prices, information and availability, depending on the agreed scope.`,
+    catFaqQ6: `How much does it cost?`,
+    catFaqA6: `It depends on the format, content and integrations. The price is presented in the commercial proposal.`,
+    catFaqQ7: `Are there recurring costs?`,
+    catFaqA7: `That depends on the infrastructure, integrations and maintenance the project needs. These costs are presented in the commercial proposal.`,
+    catFaqQ8: `How long does it take?`,
+    catFaqA8: `It depends on the project's complexity and requirements.`,
+    catFinalHeading: `Tell us how your business sells today.`,
+    catFinalText: `The conversation starts on WhatsApp, directly with the person who builds it.`,
+    catFinalDiag: `Prefer to start with the diagnostic? →`,
+    catFloatAria: `Talk about my catalog on WhatsApp`,
   },
 };
 
@@ -1201,9 +1359,53 @@ document.querySelectorAll('a[href^="#"]').forEach(anchor => {
     const target = document.querySelector(id);
     if (!target) return;
     e.preventDefault();
-    window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY - 96, behavior: 'smooth' });
+    // Página do catálogo: sem animação para quem pede menos movimento.
+    const still = document.body.classList.contains('catalog-page') && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY - 96, behavior: still ? 'instant' : 'smooth' });
   });
 });
+
+// ── Catálogo digital: botão persistente vira barra no mobile ──
+// O CSS só muda a aparência até 768px. A barra fica oculta (visibility, logo
+// também fora da ordem de foco) enquanto o hero, o CTA final ou o rodapé estão
+// na tela, ou com banner de cookies, preferências ou menu mobile abertos.
+// Sem JavaScript continua o botão redondo.
+(() => {
+  const bar = document.querySelector('.wa-float--catalog');
+  const hero = document.querySelector('.catalog-hero');
+  if (!bar || !hero || !('IntersectionObserver' in window)) return;
+  const root = document.documentElement;
+  const ends = [document.getElementById('contato'), document.querySelector('.footer')].filter(Boolean);
+  const onScreen = new Map();
+  bar.classList.add('is-bar', 'is-hidden');
+
+  const update = () => {
+    const banner = document.getElementById('lacConsentBanner');
+    const blocked = onScreen.get(hero) !== false
+      || ends.some(el => onScreen.get(el))
+      || Boolean(banner && !banner.hidden)
+      || root.classList.contains('consent-open')
+      || nav.classList.contains('is-open');
+    bar.classList.toggle('is-hidden', blocked);
+    root.classList.toggle('catalog-bar-on', !blocked);
+  };
+
+  const seen = new IntersectionObserver(entries => {
+    entries.forEach(entry => onScreen.set(entry.target, entry.isIntersecting));
+    update();
+  }, { rootMargin: '-77px 0px 0px 0px' }); // o que está atrás do header fixo não conta como "na tela"
+  [hero, ...ends].forEach(el => seen.observe(el));
+
+  const changes = new MutationObserver(update);
+  changes.observe(root, { attributes: true, attributeFilter: ['class'] });
+  changes.observe(nav, { attributes: true, attributeFilter: ['class'] });
+  // O banner é criado por consent.js (defer), depois deste script.
+  document.addEventListener('DOMContentLoaded', () => {
+    const banner = document.getElementById('lacConsentBanner');
+    if (banner) changes.observe(banner, { attributes: true, attributeFilter: ['hidden'] });
+    update();
+  });
+})();
 
 // ── FAQ accordion ─────────────────────────────────────────────
 document.querySelectorAll('.faq-item').forEach(item => {

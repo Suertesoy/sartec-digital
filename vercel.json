@@ -9,6 +9,10 @@
     {
       "source": "/diagnostico",
       "destination": "/diagnostico.html"
+    },
+    {
+      "source": "/catalogo-digital",
+      "destination": "/catalogo-digital.html"
     }
   ]
 }

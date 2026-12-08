@@ -15,6 +15,7 @@ O site comunica quais problemas de negócio a L A Cabral resolve, como investiga
 | Projetos | `cases.html` | Índice dos quatro projetos; cada ficha leva ao case completo. `cases.html#ecossistema-papelaria` redireciona para `case-sartec.html` |
 | Cases | `case-pesca.html`, `case-sartec.html`, `case-uniedu.html`, `case-almeida.html` | Mesma estrutura narrativa — Problema → Análise → Solução → Resultado (Case Story Rail, 4 capítulos) — com blocos de evidência próprios de cada projeto |
 | Como trabalhamos | `como-trabalhamos.html` | Processo em 4 etapas, como o processo muda por tipo de problema, formas de contratação |
+| Catálogo digital | `catalogo-digital.html` (rota `/catalogo-digital`) | Página de conversão da oferta de catálogo digital (três formatos). Exceção à regra do site: aqui o WhatsApp é o CTA principal e o diagnóstico é alternativa |
 | Sobre | `sobre.html` | Origem do método e quem conduz (Lucas Cabral) |
 | Diagnóstico | `diagnostico.html` (rota `/diagnostico`) | Funnel Core (repositório próprio). Não editar aqui: contratos de API, scoring e persistência vivem no Funnel Core |
 

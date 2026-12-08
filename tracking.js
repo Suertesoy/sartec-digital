@@ -49,6 +49,7 @@
     ['.diag-fatal__actions', 'diagnostic_error'],
     ['.wa-float', 'floating'],
     ['.hero__actions', 'hero'],
+    ['.catalog-format', 'format_option'],
     ['.case-hero__actions, .case-hero__visual', 'case_hero'],
     ['.pricing-card', 'solution_card'],
     ['.proj-scroll__actions, .proj-scroll__frame', 'home_projects'],
