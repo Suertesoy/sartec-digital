@@ -29,6 +29,7 @@ const ALLOWED = {
   contact_clicked: ['language', 'page', 'position', 'channel', 'cta_key'],
   lead_submitted: ['language', 'recommendation_path', 'outcome_mode'],
   section_viewed: ['language', 'page', 'section_id'],
+  internal_cta_clicked: ['language', 'page', 'position', 'link_id'],
   demo_completed: ['language', 'page', 'demo_id'],
 };
 for (const k of Object.keys(ALLOWED)) ALLOWED[k].push('event_layer');

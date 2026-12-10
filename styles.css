@@ -912,6 +912,21 @@ section.chapter-solid {
 
 .territories-cta { text-align: center; margin-top: 36px; }
 
+/* Oferta em destaque (Catálogo digital): reaproveita .territory/__card/__plate/__visual
+   e a tipografia dos territórios; só muda o arranjo (imagem + texto lado a lado). */
+.territories-feature { max-width: 1280px; margin: 28px auto 0; }
+.territories-feature .territory--catalog { padding-top: 0; padding-bottom: 0; }
+.territory__plate--wide { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 32px; align-items: center; }
+.territory__plate--wide .territory__visual { margin-bottom: 0; }
+.territory__plate--wide h3 { font-size: 24px; letter-spacing: -0.015em; }
+.territory__plate--wide p { font-size: 15px; max-width: 460px; }
+.territory__link { display: inline-flex; align-items: center; min-height: 44px; margin-top: 12px; font-size: 15px; font-weight: 600; color: var(--paper-ink); text-decoration: underline; text-underline-offset: 4px; }
+section.chapter-grid[data-surface="light"] .territory__link:focus-visible { outline-color: var(--paper-ink); }
+@media (max-width: 900px) {
+  .territory__plate--wide { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .territory__plate--wide .territory__visual { margin-bottom: 4px; }
+}
+
 /* ══ Scrollytelling mobile de "O que fazemos" (QA visual) — mesmo
    princípio físico dos Projetos (script.js reaproveita as mesmas
    funções stScrollPosition/stEnterRecede, não duplica a matemática),

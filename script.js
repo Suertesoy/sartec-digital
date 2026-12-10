@@ -61,6 +61,9 @@ const I18N = {
     territory4Title: `Aquisição e conversão`,
     territory4Desc: `Para que o interesse não se perca entre o primeiro contato e a venda. Páginas, qualificação, CRM, WhatsApp e automações conectadas.`,
     territoriesCta: `Ver todas as soluções →`,
+    territoryCatalogTitle: `Catálogo digital`,
+    territoryCatalogDesc: `Para apresentar produtos, receber pedidos de orçamento ou vender pelo seu próprio canal, adaptado à forma como sua empresa trabalha.`,
+    territoryCatalogLink: `Conhecer o catálogo digital →`,
 
     // ── SOLUÇÕES + COMO TRABALHAMOS · Os três territórios ───────
     // (Home usa as chaves territory1-3 — mais curtas, para teaser;
@@ -704,6 +707,9 @@ const I18N = {
     territory4Title: `Acquisition and conversion`,
     territory4Desc: `So interest isn't lost between the first contact and the sale. Pages, qualification, CRM, WhatsApp and connected automation.`,
     territoriesCta: `See all solutions →`,
+    territoryCatalogTitle: `Digital catalog`,
+    territoryCatalogDesc: `To showcase products, receive quote requests or sell through your own channel, shaped around how your business works.`,
+    territoryCatalogLink: `See the digital catalog →`,
 
     // ── SOLUTIONS + HOW WE WORK · The three territories ─────────
     approach1Num: `01`,

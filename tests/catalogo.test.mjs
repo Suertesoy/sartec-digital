@@ -652,3 +652,179 @@ test('demo_completed: sem consentimento nada sai; movimento reduzido e sem JavaS
   assert.ok(reqs.every((u) => !/posthog|\/api\/funnel\//.test(u)));
   await noJs.close();
 });
+
+// ── Home: serviço "Catálogo digital", navegação de ida e volta e atribuição ──
+async function openHome(opts = {}) {
+  const ctx = await newContext(site, opts);
+  const page = await ctx.newPage();
+  const core = [];
+  ctx.on('request', (r) => { if (r.url().includes('/api/funnel/')) core.push(r.url()); });
+  await page.route('**/api/funnel/**', (r) => r.abort());
+  await page.route(/\/diagnostico/, (r) => r.abort()); // nunca abrir o diagnóstico nos testes
+  await page.goto(`${site.base}${opts.path || '/index.html'}`, { waitUntil: 'load' });
+  return { ctx, page, core };
+}
+
+for (const lang of ['pt', 'en']) {
+  test(`home (${lang}): card Catálogo digital no padrão dos serviços, link para /catalogo-digital, foco por teclado, sem sobra de layout`, async () => {
+    for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }, { width: 320, height: 700 }]) {
+      const { ctx, page, core } = await openHome({ lang, viewport, consent: { analytics: true, advertising: false }, extraInit: STUB });
+      const d = I18N[lang];
+      assert.equal(await page.textContent('#servico-catalogo h3'), d.territoryCatalogTitle);
+      assert.equal(await page.textContent('#servico-catalogo p'), d.territoryCatalogDesc);
+      assert.equal(await page.textContent('#servico-catalogo .territory__link'), d.territoryCatalogLink);
+      assert.ok(!/[0-9%]|garant|guarant/i.test(d.territoryCatalogDesc), 'sem números, percentuais ou promessas');
+      assert.equal(await page.getAttribute('#servico-catalogo .territory__link', 'href'), '/catalogo-digital');
+      // Mesmo padrão: reaproveita as classes dos territórios e fica dentro da seção de serviços.
+      const same = await page.$eval('#servico-catalogo', (a) => ({
+        inSection: !!a.closest('#territorios'),
+        classes: ['territory__card', 'territory__plate', 'territory__visual'].every((c) => !!a.querySelector('.' + c)),
+        font: getComputedStyle(a.querySelector('h3')).fontFamily === getComputedStyle(document.querySelector('.territory--web h3')).fontFamily,
+      }));
+      assert.deepEqual(same, { inSection: true, classes: true, font: true });
+      // As quatro frentes e o scrollytelling não mudam.
+      assert.equal(await page.$$eval('#territoriesScrollTrack .territory', (e) => e.length), 4);
+      assert.equal(await page.$$eval('#territoriesScrollTrack #servico-catalogo', (e) => e.length), 0);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, `${viewport.width}px sem rolagem horizontal`);
+      assert.ok((await page.locator('#servico-catalogo .territory__link').boundingBox()).height >= 44);
+
+      // Teclado: o link recebe foco, mostra o anel de foco e Enter leva ao catálogo.
+      await page.locator('#servico-catalogo .territory__link').focus();
+      assert.equal(await page.evaluate(() => document.activeElement.className), 'territory__link');
+      assert.notEqual(await page.$eval('#servico-catalogo .territory__link', (a) => getComputedStyle(a).outlineStyle), 'none');
+      await Promise.all([page.waitForURL(/\/catalogo-digital$/), page.keyboard.press('Enter')]);
+      assert.equal(await page.textContent('h1'), d.catHeroTitle);
+      // Logo: volta à home em um clique, e a home leva de novo ao catálogo em um clique.
+      await Promise.all([page.waitForURL(/\/index\.html$/), page.click('a.brand')]);
+      await Promise.all([page.waitForURL(/\/catalogo-digital$/), page.click('#servico-catalogo .territory__link')]);
+      assert.deepEqual(core, [], 'home e catálogo não chamam o Funnel Core');
+      await ctx.close();
+    }
+  });
+}
+
+const CARD = '#servico-catalogo .territory__link';
+const noNav = (page) => page.evaluate(() => window.addEventListener('click', (e) => e.preventDefault()));
+const allCaps = (page) => page.evaluate(() => window.__ph.captures.map((c) => ({ name: c.name, props: c.props })));
+
+test('internal_cta_clicked: só o card da home está marcado (link_id=catalog)', async () => {
+  const { ctx, page } = await openHome({ consent: ACCEPT_A, extraInit: STUB });
+  assert.deepEqual(await page.$$eval('[data-track-link]', (l) => l.map((a) => [a.getAttribute('data-track-link'), a.getAttribute('href')])), [['catalog', '/catalogo-digital']]);
+  await ctx.close();
+  for (const p of ['solucoes.html', 'catalogo-digital.html']) {
+    assert.ok(!/data-track-link/.test(read(p)), p + ' sem marcação');
+  }
+});
+
+for (const lang of ['pt', 'en']) {
+  test('internal_cta_clicked (' + lang + '): com consentimento de analytics, um clique primário gera um evento com as propriedades certas e uma só vez na janela de 1,2 s', async () => {
+    const { ctx, page, core } = await openHome({ lang, consent: ACCEPT_A, extraInit: STUB });
+    await noNav(page);
+    await page.click(CARD);
+    await page.click(CARD);
+    await page.keyboard.press('Enter'); // foco no link: clique sintético, ainda dentro da janela
+    const ev = (await allCaps(page)).filter((c) => c.name === 'internal_cta_clicked');
+    assert.equal(ev.length, 1, 'janela de 1,2 s');
+    assert.deepEqual(ev[0].props, { event_layer: 'behavior', language: lang, page: 'home', position: 'home_services', link_id: 'catalog' });
+    // Fora da janela, um novo clique conta de novo.
+    await page.evaluate(() => { const n = Date.now; Date.now = () => n() + 2000; });
+    await page.click(CARD);
+    assert.equal((await allCaps(page)).filter((c) => c.name === 'internal_cta_clicked').length, 2);
+    // Nunca é lead nem conversão: nenhum outro evento, nenhuma chamada ao Core.
+    assert.deepEqual([...new Set((await allCaps(page)).map((c) => c.name))].filter((n) => n !== 'internal_cta_clicked' && n !== 'section_viewed'), []);
+    assert.deepEqual(core, []);
+    await ctx.close();
+  });
+}
+
+test('internal_cta_clicked: sem consentimento de analytics não dispara (nem com só publicidade)', async () => {
+  for (const consent of [REJECT, { analytics: false, advertising: true }]) {
+    const { ctx, page, core } = await openHome({ consent, extraInit: STUB });
+    await noNav(page);
+    await page.click(CARD);
+    await page.waitForTimeout(100);
+    assert.deepEqual((await allCaps(page)).filter((c) => c.name === 'internal_cta_clicked'), []);
+    assert.deepEqual(core, []);
+    await ctx.close();
+  }
+});
+
+test('internal_cta_clicked: clique com modificador ou botão do meio não dispara', async () => {
+  const { ctx, page } = await openHome({ consent: ACCEPT_A, extraInit: STUB });
+  await noNav(page);
+  for (const m of ['Control', 'Meta', 'Shift', 'Alt']) await page.click(CARD, { modifiers: [m] });
+  await page.click(CARD, { button: 'middle' });
+  await page.click(CARD, { button: 'right' });
+  await page.waitForTimeout(100);
+  assert.deepEqual((await allCaps(page)).filter((c) => c.name === 'internal_cta_clicked'), []);
+  await page.click(CARD); // o clique primário continua valendo depois
+  assert.equal((await allCaps(page)).filter((c) => c.name === 'internal_cta_clicked').length, 1);
+  await ctx.close();
+});
+
+test('internal_cta_clicked: sem query string, gclid ou UTMs nas propriedades, mesmo entrando com eles; WhatsApp e diagnóstico seguem iguais; 0 chamadas ao Funnel Core', async () => {
+  const QS = 'utm_source=google&utm_medium=cpc&gclid=TESTE123';
+  const { ctx, page, core } = await openHome({ consent: { analytics: true, advertising: true }, extraInit: STUB, path: '/index.html?' + QS });
+  await noNav(page);
+  await page.click(CARD);
+  const all = await allCaps(page);
+  const ev = all.find((c) => c.name === 'internal_cta_clicked');
+  assert.deepEqual(Object.keys(ev.props).sort(), ['event_layer', 'language', 'link_id', 'page', 'position']);
+  assert.ok(!/gclid|utm_|\?|https?:|\/catalogo/i.test(JSON.stringify(ev.props)), JSON.stringify(ev.props));
+  // Os CTAs existentes mantêm seus eventos e propriedades.
+  await page.evaluate(() => { document.querySelector('a[href="/diagnostico"], a[href="diagnostico.html"]').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 })); });
+  await page.evaluate(() => { document.querySelector('a[href^="https://wa.me/"]').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 })); });
+  const names = (await allCaps(page)).map((c) => c.name);
+  assert.ok(names.includes('diagnostic_cta_clicked') && names.includes('contact_clicked'));
+  assert.equal(names.filter((n) => n === 'internal_cta_clicked').length, 1);
+  assert.deepEqual(core, []);
+  await ctx.close();
+});
+
+test('Soluções: o item de menu aponta para solucoes.html e, de lá, dois links levam a /catalogo-digital (caminho de dois cliques, não link direto do menu)', async () => {
+  const { ctx, page } = await openHome({});
+  assert.equal(await page.getAttribute('nav a[href="solucoes.html"]', 'href'), 'solucoes.html');
+  assert.equal(await page.$('nav a[href="/catalogo-digital"]'), null, 'o menu não tem link direto para o catálogo');
+  await Promise.all([page.waitForURL(/\/solucoes\.html$/), page.click('nav a[href="solucoes.html"]')]);
+  assert.equal(await page.$$eval('a.catalog-inline-link[href="/catalogo-digital"]', (l) => l.length), 1);
+  await Promise.all([page.waitForURL(/\/catalogo-digital$/), page.click('a.catalog-inline-link[href="/catalogo-digital"]')]);
+  assert.ok(await page.textContent('h1'));
+  await ctx.close();
+});
+
+test('atribuição: gclid e UTMs da entrada no catálogo seguem disponíveis após ir à home e voltar (mecanismo atual, sem alteração)', async () => {
+  const QUERY = 'utm_source=google&utm_medium=cpc&utm_campaign=catalogos&utm_term=catalogo+digital&gclid=TESTE123';
+  const payload = (page) => page.evaluate(() => window.LAC_ATTRIBUTION.getSessionPayload());
+  const stored = (page) => page.evaluate(() => JSON.parse(sessionStorage.getItem('lac_attribution_v1')));
+
+  // Com consentimento de publicidade: UTMs e gclid.
+  const a = await openHome({ consent: { analytics: false, advertising: true }, path: `/catalogo-digital?${QUERY}` });
+  const want = { landingUrl: '/catalogo-digital?utm_source=google&utm_medium=cpc&utm_campaign=catalogos&utm_term=catalogo%20digital&gclid=TESTE123', referrer: null };
+  assert.deepEqual(await payload(a.page), want, 'no catálogo, na entrada');
+  await Promise.all([a.page.waitForURL(/\/index\.html$/), a.page.click('a.brand')]);
+  assert.deepEqual(await payload(a.page), want, 'na home (URL sem parâmetros)');
+  await Promise.all([a.page.waitForURL(/\/catalogo-digital$/), a.page.click('#servico-catalogo .territory__link')]);
+  assert.deepEqual(await payload(a.page), want, 'de volta ao catálogo (URL sem parâmetros)');
+  const rec = await stored(a.page);
+  assert.equal(rec.path, '/catalogo-digital');
+  assert.equal(rec.ads.gclid, 'TESTE123');
+  assert.equal(rec.campaign.utm_campaign, 'catalogos');
+  assert.deepEqual(a.core, [], 'nenhuma chamada ao Funnel Core');
+  await a.ctx.close();
+
+  // Só análise: UTMs ficam, gclid nunca é gravado.
+  const b = await openHome({ consent: { analytics: true, advertising: false }, path: `/catalogo-digital?${QUERY}` });
+  await Promise.all([b.page.waitForURL(/\/index\.html$/), b.page.click('a.brand')]);
+  await Promise.all([b.page.waitForURL(/\/catalogo-digital$/), b.page.click('#servico-catalogo .territory__link')]);
+  const pb = await payload(b.page);
+  assert.ok(pb.landingUrl.startsWith('/catalogo-digital?utm_source=google') && !pb.landingUrl.includes('gclid'), pb.landingUrl);
+  assert.equal(JSON.stringify(await stored(b.page)).includes('TESTE123'), false);
+  await b.ctx.close();
+
+  // Sem consentimento: nada é gravado; só o path.
+  const c = await openHome({ consent: { analytics: false, advertising: false }, path: `/catalogo-digital?${QUERY}` });
+  await Promise.all([c.page.waitForURL(/\/index\.html$/), c.page.click('a.brand')]);
+  assert.equal(await stored(c.page), null);
+  assert.deepEqual(await payload(c.page), { landingUrl: '/index.html', referrer: null });
+  await c.ctx.close();
+});

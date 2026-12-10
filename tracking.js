@@ -29,6 +29,8 @@
     case_viewed: { layer: 'behavior', props: BASE.concat(['page', 'case_slug']) },
     demo_clicked: { layer: 'behavior', props: BASE.concat(['page', 'position', 'case_slug', 'demo_host']) },
     diagnostic_cta_clicked: { layer: 'behavior', props: BASE.concat(['page', 'position']) },
+    // link interno marcado com data-track-link (navegação, não contato): sem URL, sem query, sem lead
+    internal_cta_clicked: { layer: 'behavior', props: BASE.concat(['page', 'position', 'link_id']) },
     // seção vista (catálogo digital: #exemplos) e jornada ilustrativa concluída: alcance, nunca lead
     section_viewed: { layer: 'behavior', props: BASE.concat(['page', 'section_id']) },
     demo_completed: { layer: 'behavior', props: BASE.concat(['page', 'demo_id']) },
@@ -52,6 +54,7 @@
     ['.diag-fatal__actions', 'diagnostic_error'],
     ['.wa-float', 'floating'],
     ['.hero__actions', 'hero'],
+    ['.territories-feature', 'home_services'],
     ['.catalog-format', 'format_option'],
     ['.case-hero__actions, .case-hero__visual', 'case_hero'],
     ['.pricing-card', 'solution_card'],
@@ -63,6 +66,9 @@
     ['.cta-final', 'final_cta'],
     ['.footer, .diag-footer', 'footer'],
   ];
+
+  // Links internos medidos (data-track-link="<id>"): só ids desta lista, um evento por clique primário.
+  var LINK_IDS = { catalog: true };
 
   var DEMO_HOSTS = {
     'pescadelivery.vercel.app': 'pesca',
@@ -156,6 +162,17 @@
       if (ev.type === 'click' && ev.button > 0) return;
       var a = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
       if (!a) return;
+      var linkId = a.getAttribute('data-track-link');
+      if (linkId) {
+        // Clique primário sem modificadores (nem botão do meio): só então é um internal_cta_clicked.
+        if (ev.type === 'click' && ev.button === 0 && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey && !ev.altKey && LINK_IDS[linkId]) {
+          var ipos = positionOf(a);
+          if (firstOfBurst('i|' + linkId + '|' + ipos)) {
+            emit('internal_cta_clicked', { language: language(), page: pageId(), position: ipos, link_id: linkId });
+          }
+        }
+        return;
+      }
       var kind = classify(a);
       if (!kind) return;
       var position = positionOf(a);
