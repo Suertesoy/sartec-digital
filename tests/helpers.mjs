@@ -18,6 +18,7 @@ export async function startSite() {
     let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     if (p === '/') p = '/index.html';
     if (p === '/diagnostico') p = '/diagnostico.html';
+    if (p === '/catalogo-digital') p = '/catalogo-digital.html';
     const file = path.join(ROOT, p);
     if (!file.startsWith(ROOT)) { res.writeHead(403).end(); return; }
     fs.readFile(file, (err, buf) => {

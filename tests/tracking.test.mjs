@@ -55,8 +55,11 @@ test('taxonomia: camadas válidas, intenção ≠ conversão, sem propriedades s
   }
   assert.equal(T.contact_clicked.layer, 'contact_intent');
   assert.equal(T.lead_submitted.layer, 'conversion');
+  assert.equal(T.section_viewed.layer, 'behavior'); // alcance, nunca lead
+  assert.equal(T.demo_completed.layer, 'behavior');
+  assert.equal(T.internal_cta_clicked.layer, 'behavior');
   assert.ok(!('whatsapp_clicked' in T), 'whatsapp_clicked é legado do Core, não existe no PostHog');
-  for (const n of ['case_viewed', 'demo_clicked', 'diagnostic_cta_clicked', 'contact_clicked', 'lead_submitted', 'diagnostic_viewed', 'result_viewed']) assert.ok(T[n], `falta ${n}`);
+  for (const n of ['case_viewed', 'demo_clicked', 'diagnostic_cta_clicked', 'contact_clicked', 'lead_submitted', 'diagnostic_viewed', 'result_viewed', 'section_viewed', 'demo_completed', 'internal_cta_clicked']) assert.ok(T[n], `falta ${n}`);
 });
 
 // ── cliques em todas as páginas ──────────────────────────────────────

@@ -29,6 +29,11 @@
     case_viewed: { layer: 'behavior', props: BASE.concat(['page', 'case_slug']) },
     demo_clicked: { layer: 'behavior', props: BASE.concat(['page', 'position', 'case_slug', 'demo_host']) },
     diagnostic_cta_clicked: { layer: 'behavior', props: BASE.concat(['page', 'position']) },
+    // link interno marcado com data-track-link (navegação, não contato): sem URL, sem query, sem lead
+    internal_cta_clicked: { layer: 'behavior', props: BASE.concat(['page', 'position', 'link_id']) },
+    // seção vista (catálogo digital: #exemplos) e jornada ilustrativa concluída: alcance, nunca lead
+    section_viewed: { layer: 'behavior', props: BASE.concat(['page', 'section_id']) },
+    demo_completed: { layer: 'behavior', props: BASE.concat(['page', 'demo_id']) },
     // behavior — diagnóstico (espelho dos eventos do Core)
     diagnostic_viewed: { layer: 'behavior', props: BASE },
     diagnostic_started: { layer: 'behavior', props: BASE },
@@ -49,6 +54,8 @@
     ['.diag-fatal__actions', 'diagnostic_error'],
     ['.wa-float', 'floating'],
     ['.hero__actions', 'hero'],
+    ['.territories-feature', 'home_services'],
+    ['.catalog-format', 'format_option'],
     ['.case-hero__actions, .case-hero__visual', 'case_hero'],
     ['.pricing-card', 'solution_card'],
     ['.proj-scroll__actions, .proj-scroll__frame', 'home_projects'],
@@ -59,6 +66,9 @@
     ['.cta-final', 'final_cta'],
     ['.footer, .diag-footer', 'footer'],
   ];
+
+  // Links internos medidos (data-track-link="<id>"): só ids desta lista, um evento por clique primário.
+  var LINK_IDS = { catalog: true };
 
   var DEMO_HOSTS = {
     'pescadelivery.vercel.app': 'pesca',
@@ -152,6 +162,17 @@
       if (ev.type === 'click' && ev.button > 0) return;
       var a = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
       if (!a) return;
+      var linkId = a.getAttribute('data-track-link');
+      if (linkId) {
+        // Clique primário sem modificadores (nem botão do meio): só então é um internal_cta_clicked.
+        if (ev.type === 'click' && ev.button === 0 && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey && !ev.altKey && LINK_IDS[linkId]) {
+          var ipos = positionOf(a);
+          if (firstOfBurst('i|' + linkId + '|' + ipos)) {
+            emit('internal_cta_clicked', { language: language(), page: pageId(), position: ipos, link_id: linkId });
+          }
+        }
+        return;
+      }
       var kind = classify(a);
       if (!kind) return;
       var position = positionOf(a);
@@ -188,6 +209,70 @@
   maybeViewedCase();
   // Aceite tardio na própria página de case: registra a visualização atual.
   if (window.LAC_CONSENT) window.LAC_CONSENT.subscribe(function () { setTimeout(maybeViewedCase, 0); });
+
+  // ── seção vista (no máximo uma vez por carregamento) ───────────────
+  // Marcação: data-track-section="examples" (valor da lista abaixo). Conta quando a
+  // seção está visível por 1 s seguido, com a aba ativa e consentimento de análise.
+  // "Visível" = pelo menos 50% da seção OU pelo menos 50% da altura da tela coberta
+  // por ela (seções mais altas que a tela nunca chegariam a 50% da própria área).
+  // Usa IntersectionObserver, sem ouvir rolagem; só marca como enviado quando o
+  // evento realmente saiu (sem consentimento nada sai e a contagem espera).
+  var SECTION_IDS = { examples: true };
+  var SECTION_DWELL_MS = 1000;
+  var sectionsSent = {};
+
+  function watchSection(el) {
+    var id = el.getAttribute('data-track-section');
+    if (!SECTION_IDS[id] || !('IntersectionObserver' in window)) return;
+    var visible = false;
+    var timer = 0;
+    var io = null;
+
+    function eligible() {
+      return visible && !document.hidden && !!(window.LAC_ANALYTICS && window.LAC_ANALYTICS.isActive());
+    }
+    function check() {
+      if (sectionsSent[id]) return;
+      if (!eligible()) { if (timer) { clearTimeout(timer); timer = 0; } return; }
+      if (timer) return;
+      timer = setTimeout(function () {
+        timer = 0;
+        if (sectionsSent[id] || !eligible()) return;
+        if (emit('section_viewed', { language: language(), page: pageId(), section_id: id })) {
+          sectionsSent[id] = true;
+          if (io) io.disconnect();
+        }
+      }, SECTION_DWELL_MS);
+    }
+
+    var steps = [];
+    for (var i = 0; i <= 20; i++) steps.push(i / 20);
+    io = new IntersectionObserver(function (entries) {
+      var e = entries[entries.length - 1];
+      var rootH = e.rootBounds ? e.rootBounds.height : window.innerHeight;
+      visible = !!e.isIntersecting && (e.intersectionRatio >= 0.5 || e.intersectionRect.height >= rootH * 0.5);
+      check();
+    }, { threshold: steps });
+    io.observe(el);
+    document.addEventListener('visibilitychange', check);
+    if (window.LAC_CONSENT) window.LAC_CONSENT.subscribe(function () { setTimeout(check, 0); });
+  }
+  try {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-track-section]'), watchSection);
+  } catch (_) { /* instrumentação nunca interrompe a página */ }
+
+  // ── jornada ilustrativa concluída (no máximo uma vez por carregamento) ─
+  // Chamada por catalog-demo.js só ao fim de um ciclo inteiro, sem pausa, com a
+  // demonstração na tela e a aba ativa. Alcance, não atenção; nunca lead.
+  var demoDone = false;
+  function demoCompleted(demoId) {
+    try {
+      if (demoDone || demoId !== 'catalog_order_journey') return false;
+      var sent = emit('demo_completed', { language: language(), page: pageId(), demo_id: demoId });
+      if (sent) demoDone = true;
+      return sent;
+    } catch (_) { return false; }
+  }
 
   // ── conversão: lead confirmado pelo Core ───────────────────────────
   var LEAD_KEY = 'lac_lead_sent'; // submissionIds já contabilizados — só local, nunca transmitido
@@ -226,6 +311,7 @@
   window.LAC_TRACK = {
     emit: emit,
     leadSubmitted: leadSubmitted,
+    demoCompleted: demoCompleted,
     taxonomy: TAXONOMY,
     positions: POSITIONS.map(function (p) { return p[1]; }).concat(['content']),
   };

@@ -25,6 +25,10 @@
         waConectada: 'Olá, vim pelo site da L A Cabral e quero conversar sobre um produto digital ou aplicativo.',
         waSistemas: 'Olá, vim pelo site da L A Cabral e quero entender se minha operação precisa de um sistema, automação ou integração.',
         waAquisicao: 'Olá, vim pelo site da L A Cabral e quero entender como organizar a jornada entre o primeiro contato e o comercial.',
+        waCatalogo: 'Olá! Vim pela página de catálogo digital da L A Cabral e quero entender qual formato faz sentido para a minha empresa.',
+        waCatalogoConhecer: 'Olá! Vim pela página de catálogo digital da L A Cabral e quero um catálogo para apresentar meus produtos.',
+        waCatalogoOrcamento: 'Olá! Vim pela página de catálogo digital da L A Cabral e quero um catálogo para receber pedidos de orçamento.',
+        waCatalogoComprar: 'Olá! Vim pela página de catálogo digital da L A Cabral e quero um catálogo para vender pelo meu próprio canal.',
       },
       en: {
         waGeneral: "Hi, I found you through the L A Cabral website and I'd like to talk about a project.",
@@ -33,6 +37,10 @@
         waConectada: "Hi, I found you through the L A Cabral website and I'd like to talk about a digital product or app.",
         waSistemas: "Hi, I found you through the L A Cabral website and I'd like to understand if my operation needs a system, automation or integration.",
         waAquisicao: "Hi, I found you through the L A Cabral website and I'd like to understand how to organize the journey between the first contact and the sales team.",
+        waCatalogo: "Hi! I came from the L A Cabral digital catalog page and I'd like to understand which format fits my business.",
+        waCatalogoConhecer: "Hi! I came from the L A Cabral digital catalog page and I'd like a catalog to showcase my products.",
+        waCatalogoOrcamento: "Hi! I came from the L A Cabral digital catalog page and I'd like a catalog to receive quote requests.",
+        waCatalogoComprar: "Hi! I came from the L A Cabral digital catalog page and I'd like a catalog to sell through my own channel.",
       },
     },
 

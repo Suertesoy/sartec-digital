@@ -120,14 +120,18 @@ for (const lang of ['pt', 'en']) {
     const page = await ctx.newPage();
     for (const f of PAGES.filter((p) => p !== 'diagnostico.html')) {
       await page.goto(`${base}/${f}`, { waitUntil: 'domcontentloaded' });
-      const rows = await page.$$eval('a[data-wa-key]', (as) => as.map((a) => ({ key: a.dataset.waKey, href: a.getAttribute('href'), target: a.target, rel: a.rel, aria: a.getAttribute('aria-label') })));
+      const rows = await page.$$eval('a[data-wa-key]', (as) => as.map((a) => ({ key: a.dataset.waKey, href: a.getAttribute('href'), target: a.target, rel: a.rel, aria: a.getAttribute('aria-label'), float: a.classList.contains('wa-float') })));
       assert.ok(rows.length >= (f === 'privacidade.html' ? 1 : 2), `${f}: CTAs de WhatsApp`);
       for (const r of rows) {
         assert.equal(r.href, C.waHref(r.key, lang), `${f} ${r.key} (${lang})`);
         assert.equal(r.target, '_blank');
         assert.match(r.rel, /noopener/);
       }
-      const float = rows.find((r) => r.key === 'waFloatGeneral');
+      // Única exceção: no catálogo digital o botão flutuante usa a mensagem da oferta.
+      const float = f === 'catalogo-digital.html'
+        ? rows.find((r) => r.float && r.key === 'waCatalogo')
+        : rows.find((r) => r.key === 'waFloatGeneral');
+      assert.ok(float, `${f}: botão flutuante com a chave esperada`);
       assert.ok(float.aria && float.aria.length > 3, `${f}: botão flutuante sem aria-label`);
     }
     await ctx.close();
