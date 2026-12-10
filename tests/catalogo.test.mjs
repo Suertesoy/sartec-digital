@@ -11,6 +11,7 @@ const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const HTML = read('catalogo-digital.html');
 const CANONICAL = 'https://lacabral.vercel.app/catalogo-digital';
 const DEMO = 'https://pescadelivery-env-demo-suertesoys-projects.vercel.app';
+const SARTEC_URL = 'https://www.sartecpapelaria.com.br/produtos.html'; // único destino autorizado para a Sartec
 
 function loadI18n() {
   const src = read('script.js');
@@ -131,26 +132,55 @@ for (const lang of ['pt', 'en']) {
     for (const [sel, position] of [['.mid-page-cta a', 'mid_page'], ['.cta-final__wa-link', 'final_cta']]) {
       assert.equal(await page.getAttribute(sel, 'href'), '/diagnostico');
       const ev = await click(sel);
-      assert.deepEqual([ev.name, ev.props.position], ['diagnostic_cta_clicked', position]);
+      assert.equal(ev.name, 'diagnostic_cta_clicked');
+      // Contrato atual: sem cta_key em diagnostic_cta_clicked (lacuna aberta, ver relatório de mensuração).
+      assert.deepEqual(ev.props, { event_layer: 'behavior', language: lang, page: 'catalogo-digital', position }, sel);
     }
-    const demoSel = '#exemplos a[target="_blank"]';
-    assert.equal(await page.getAttribute(demoSel, 'href'), I18N[lang].pescaDemoUrl);
+    const pescaSel = '.catalog-example--reverse a[target="_blank"]';
+    assert.equal(await page.getAttribute(pescaSel, 'href'), I18N[lang].pescaDemoUrl);
     assert.equal(new URL(I18N[lang].pescaDemoUrl).origin, DEMO);
-    assert.match(await page.getAttribute(demoSel, 'rel'), /noopener.*noreferrer/);
-    const ev = await click(demoSel);
-    assert.deepEqual([ev.name, ev.props.case_slug], ['demo_clicked', 'pesca']);
+    assert.match(await page.getAttribute(pescaSel, 'rel'), /noopener.*noreferrer/);
+    const ev = await click(pescaSel);
+    assert.deepEqual([ev.name, ev.props.case_slug, ev.props.position], ['demo_clicked', 'pesca', 'case_list']);
+    const sartecSel = '.catalog-example:not(.catalog-example--reverse) a[target="_blank"]';
+    assert.equal(await page.getAttribute(sartecSel, 'href'), SARTEC_URL);
+    const evS = await click(sartecSel);
+    assert.deepEqual([evS.name, evS.props.case_slug, evS.props.demo_host, evS.props.position], ['demo_clicked', 'sartec', 'www.sartecpapelaria.com.br', 'case_list']);
     const names = await page.evaluate(() => window.__ph.captures.map((c) => c.name));
     assert.ok(!names.includes('lead_submitted'));
     await ctx.close();
   });
 }
 
-test('sem link para a loja da Sartec nem para a Pesca em produção; ilustração não é focável; links internos', async () => {
-  assert.ok(!/sartecpapelaria\.com\.br/i.test(HTML));
+test('Sartec: só a URL aprovada, em nova guia; Pesca em produção continua proibida; ilustração só tem o botão de pausa; links internos', async () => {
+  // Exceção autorizada por Lucas: exatamente um destino, só no botão "Ver o projeto". Qualquer outra URL da Sartec falha.
+  const sartec = HTML.match(/[^"'\s<>]*sartecpapelaria\.com\.br[^"'\s<>]*/gi) || [];
+  assert.deepEqual(sartec, [SARTEC_URL]);
   assert.ok(!/pescadelivery\.vercel\.app/i.test(HTML));
+  for (const lang of ['pt', 'en']) {
+    const { ctx, page } = await open({ lang });
+    const links = await page.$$eval('a[href*="sartecpapelaria"]', (as) => as.map((a) => ({ href: a.href, target: a.target, rel: a.rel, name: a.textContent, inImg: !!a.querySelector('img') })));
+    assert.equal(links.length, 1, lang);
+    assert.deepEqual([links[0].href, links[0].target, links[0].inImg], [SARTEC_URL, '_blank', false], lang);
+    assert.match(links[0].rel, /noopener/);
+    assert.match(links[0].rel, /noreferrer/);
+    assert.equal(links[0].name.trim(), I18N[lang].catSartecBtn + I18N[lang].catOpensNewTab, lang);
+    assert.match(I18N[lang].catOpensNewTab, lang === 'pt' ? /nova guia/ : /new tab/);
+    assert.equal(await page.$$eval('img[src*="sartecpapelaria"], a[href*="sartecpapelaria"] img', (e) => e.length), 0);
+    const img = await page.$eval('.catalog-shot', (i) => ({ src: i.getAttribute('src'), alt: i.alt }));
+    assert.equal(img.src, 'assets/case-sartec-produtos-desktop.jpg');
+    assert.equal(img.alt, I18N[lang].catSartecShotAlt);
+    assert.ok(fs.existsSync(path.join(ROOT, img.src)));
+    assert.equal(await page.locator('.catalog-example:not(.catalog-example--reverse) figcaption').textContent(), I18N[lang].catSartecCaption);
+    await ctx.close();
+  }
   const { ctx, page } = await open();
-  assert.equal(await page.$$eval('.catalog-mock :is(a, button, input, [tabindex])', (e) => e.length), 0);
+  assert.equal(await page.$$eval('.catalog-demo :is(a, button, input, [tabindex])', (e) => e.length), 0);
+  assert.equal(await page.getAttribute('.catalog-demo', 'aria-hidden'), 'true');
+  assert.equal(await page.$$eval('.catalog-mock :is(a, input, [tabindex])', (e) => e.length), 0);
+  assert.equal(await page.$$eval('.catalog-mock button', (e) => e.length), 1);
   assert.ok(await page.isVisible('.catalog-mock figcaption'));
+  assert.ok(await page.isVisible('.catalog-mock__badge'));
   for (const [file, count] of [['solucoes.html', 2], ['case-pesca.html', 1]]) {
     assert.equal([...read(file).matchAll(/href="\/catalogo-digital"/g)].length, count, file);
   }
@@ -266,4 +296,359 @@ test('sem rolagem horizontal em 320, 360, 390, 768 e 1280px; alvos de toque >= 4
       await ctx.close();
     }
   }
+});
+
+// ── Demonstração do hero, grade atrás do texto, destaque e hierarquia ──────
+const classesOf = (page) => page.$eval('.catalog-demo', (d) => d.className);
+
+test('demo do hero: identificada, quatro produtos, controle de pausa por teclado, pausa fora da tela, sem rede nem eventos', async () => {
+  for (const lang of ['pt', 'en']) {
+    const { ctx, page, core, errors } = await open({ lang, consent: { analytics: true, advertising: false }, extraInit: STUB });
+    const external = [];
+    ctx.on('request', (r) => { if (!/^(http:\/\/(lacabral\.test|127\.0\.0\.1)|data:)/.test(r.url()) && !/fonts\.(googleapis|gstatic)\.com/.test(r.url())) external.push(r.url()); });
+    assert.equal(await page.textContent('.catalog-mock__badge'), I18N[lang].catMockBadge);
+    assert.equal(I18N[lang].catMockBadge, lang === 'pt' ? 'Exemplo ilustrativo' : 'Illustrative example');
+    const names = await page.$$eval('.catalog-demo__card span', (e) => e.map((x) => x.textContent));
+    assert.deepEqual(names, ['P1', 'P2', 'P3', 'P4'].map((k) => I18N[lang]['catMock' + k]));
+    assert.equal(await page.$eval('.catalog-sr[data-i18n="catMockSr"]', (e) => e.textContent), I18N[lang].catMockSr);
+    assert.ok(await page.isVisible('.catalog-demo__toggle'));
+
+    // Liga sozinha (hero na tela) e percorre todas as etapas em ~12 s.
+    await page.waitForFunction(() => document.querySelector('.catalog-demo').classList.contains('is-live'));
+    const seen = new Set();
+    const t0 = Date.now();
+    while (Date.now() - t0 < 12600 && seen.size < 9) {
+      (await classesOf(page)).split(' ').filter((c) => /^is-s[1-9]$/.test(c)).forEach((c) => seen.add(c));
+      await page.waitForTimeout(100);
+    }
+    assert.deepEqual([...seen].sort(), ['is-s1', 'is-s2', 'is-s3', 'is-s4', 'is-s5', 'is-s6', 'is-s7', 'is-s8', 'is-s9']);
+
+    // Pausa por teclado (foco + Enter/Espaço) e retomada.
+    await page.focus('.catalog-demo__toggle');
+    await page.keyboard.press('Space');
+    assert.equal(await page.getAttribute('.catalog-demo__toggle', 'aria-pressed'), 'true');
+    assert.equal(await page.isVisible('.catalog-demo__toggle-play'), true);
+    const frozen = await classesOf(page);
+    await page.waitForTimeout(900);
+    assert.equal(await classesOf(page), frozen, 'pausada não avança');
+    await page.keyboard.press('Enter');
+    assert.equal(await page.getAttribute('.catalog-demo__toggle', 'aria-pressed'), 'false');
+
+    // Fora da tela: não avança; ao voltar, retoma.
+    await page.evaluate(() => document.getElementById('faq').scrollIntoView({ behavior: 'instant' }));
+    await page.waitForTimeout(500);
+    const away = await classesOf(page);
+    await page.waitForTimeout(1200);
+    assert.equal(await classesOf(page), away, 'fora da tela não avança');
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(2600);
+    assert.notEqual(await classesOf(page), away, 'voltou à tela e retomou');
+
+    // A demo é só apresentação: nenhum evento de medição, Funnel Core ou serviço externo.
+    const names2 = await page.evaluate(() => window.__ph.captures.map((c) => c.name));
+    assert.ok(names2.every((n) => n === 'demo_completed') && names2.length <= 1, names2.join()); // só o alcance da jornada, nunca contato, diagnóstico ou lead
+    assert.deepEqual(core, []);
+    assert.deepEqual(external, []);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
+});
+
+test('demo do hero: movimento reduzido e sem JavaScript mostram composição estática com a proposta', async () => {
+  const reduced = await site.browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1280, height: 800 } });
+  await reduced.addInitScript(() => { window.__LAC_ALLOW_AUTOMATION__ = true; });
+  const noJs = await site.browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+  for (const [ctx, label] of [[reduced, 'movimento reduzido'], [noJs, 'sem JS']]) {
+    const page = await ctx.newPage();
+    await page.goto(`${site.base}/catalogo-digital`, { waitUntil: 'load' });
+    await page.waitForTimeout(600);
+    assert.equal(await page.$eval('.catalog-demo', (d) => d.classList.contains('is-live')), false, label);
+    assert.equal(await page.isVisible('.catalog-demo__toggle'), false, `${label}: sem botão inútil`);
+    assert.ok(await page.isVisible('.catalog-mock__badge'), label);
+    assert.ok(await page.isVisible('.catalog-demo__static-list'), label);
+    assert.equal(await page.$$eval('.catalog-demo__card', (c) => c.filter((x) => x.getBoundingClientRect().height > 0).length), 4, label);
+    // Só o painel de produtos aparece; os demais ficam transparentes.
+    const opac = await page.$$eval('.catalog-demo__panel', (p) => p.map((x) => getComputedStyle(x).opacity));
+    assert.deepEqual(opac, ['1', '0', '0', '0'], label);
+    const anim = await page.$$eval('.catalog-demo *', (els) => els.filter((e) => getComputedStyle(e).animationName !== 'none').length);
+    assert.equal(anim, 0, `${label}: nada animado`);
+  }
+  await reduced.close();
+  await noJs.close();
+});
+
+test('quadriculado: some só atrás dos blocos de texto, com borda suave; a malha das seções continua', async () => {
+  for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+    const { ctx, page } = await open({ viewport });
+    const info = await page.evaluate(() => {
+      const blocks = [...document.querySelectorAll('[data-grid-occlude], [data-grid-scrim]')];
+      const scrims = blocks.map((el) => {
+        const cs = getComputedStyle(el, '::before');
+        return { id: el.className || el.tagName, mask: cs.maskImage || cs.webkitMaskImage, comp: cs.maskComposite || cs.webkitMaskComposite, z: cs.zIndex, pos: cs.position, bg: cs.backgroundColor };
+      });
+      const sections = [...document.querySelectorAll('main > section.chapter-grid')].map((s) => getComputedStyle(s, '::before').backgroundImage);
+      const text = ['h1', '.catalog-hero__desc', '.catalog-format p', '.catalog-step p', '.faq-q', '.catalog-custom__body p'].map((q) => {
+        const el = document.querySelector(q);
+        return el && !!el.closest('[data-grid-occlude], [data-grid-scrim]');
+      });
+      return { n: blocks.length, scrims, sections, text, overflow: document.documentElement.scrollWidth };
+    });
+    assert.ok(info.n >= 15, `blocos de texto marcados: ${info.n}`);
+    for (const sc of info.scrims) {
+      assert.ok(sc.mask && sc.mask !== 'none' && sc.mask.includes('linear-gradient'), `máscara suave em ${sc.id}`);
+      assert.equal(sc.pos, 'absolute');
+      assert.equal(sc.z, '-1');
+      assert.notEqual(sc.bg, 'rgba(0, 0, 0, 0)');
+    }
+    assert.deepEqual(info.text, info.text.map(() => true), 'todo texto principal está sobre um bloco sem malha');
+    assert.equal(info.sections.length, 7);
+    for (const bg of info.sections) assert.ok(bg.includes('linear-gradient'), 'a malha estática de cada seção permanece');
+    assert.ok(info.overflow <= viewport.width, `sem rolagem horizontal: ${info.overflow}`);
+    await ctx.close();
+  }
+});
+
+test('benefício comercial em destaque (PT e EN), sem percentual nem ganho garantido; Pesca sem legenda e com aviso', async () => {
+  for (const lang of ['pt', 'en']) {
+    const d = I18N[lang];
+    assert.equal(d.catHighlightTitle, lang === 'pt' ? 'Menos tempo em atendimento' : 'Less time on customer service');
+    assert.ok(!/[0-9%]|garant|guarant|sempre|always|zero/i.test(d.catHighlightText), d.catHighlightText);
+    assert.match(d.catHighlightText, lang === 'pt' ? /pode reduzir perguntas repetidas/ : /can cut down on repeated questions/);
+    const { ctx, page } = await open({ lang });
+    assert.equal(await page.textContent('.catalog-highlight h3'), d.catHighlightTitle);
+    assert.equal(await page.textContent('.catalog-highlight p'), d.catHighlightText);
+    const hl = await page.$eval('.catalog-highlight', (e) => ({ bg: getComputedStyle(e).backgroundColor, inList: !!e.closest('.catalog-benefits') }));
+    assert.equal(hl.inList, false);
+    assert.equal(hl.bg, 'rgb(23, 24, 26)');
+    assert.equal(await page.$$eval('.catalog-benefits > li', (l) => l.length), 3);
+
+    // Pesca: sem legenda abaixo das capturas; aviso de dados fictícios visível ao lado do botão; destino por idioma.
+    assert.equal(await page.$$eval('.catalog-example--reverse figcaption', (e) => e.length), 0);
+    assert.ok(await page.isVisible('#catalogDemoNotice'));
+    assert.equal(await page.textContent('#catalogDemoNotice'), d.catPescaNotice);
+    assert.equal(await page.getAttribute('.catalog-example--reverse a[target="_blank"]', 'aria-describedby'), 'catalogDemoNotice');
+    assert.equal(await page.getAttribute('.catalog-example--reverse a[target="_blank"]', 'href'), d.pescaDemoUrl);
+    await ctx.close();
+  }
+});
+
+test('hierarquia nas provas: selos viram texto, botões das provas preenchidos, diagnóstico e case em texto; verde só no WhatsApp', async () => {
+  const { ctx, page } = await open();
+  const st = await page.evaluate(() => {
+    const g = (q) => { const cs = getComputedStyle(document.querySelector(q)); return { bg: cs.backgroundColor, border: cs.borderTopWidth, radius: cs.borderTopLeftRadius }; };
+    return {
+      badge: [...document.querySelectorAll('.catalog-badge')].map((b) => { const cs = getComputedStyle(b); return [cs.backgroundColor, cs.borderTopWidth, cs.borderTopLeftRadius, b.tagName]; }),
+      solid: [...document.querySelectorAll('#exemplos .catalog-btn-solid')].map((b) => getComputedStyle(b).backgroundColor),
+      caseLink: g('.catalog-example--reverse .catalog-link'),
+      diag: g('.cta-final__wa-link'),
+      greenFills: [...document.querySelectorAll('main .btn, main .catalog-link, #exemplos a')].filter((a) => getComputedStyle(a).backgroundColor === 'rgb(34, 197, 94)').map((a) => a.getAttribute('data-wa-key')),
+    };
+  });
+  assert.equal(st.badge.length, 2);
+  for (const b of st.badge) assert.deepEqual(b, ['rgba(0, 0, 0, 0)', '0px', '0px', 'SPAN'], 'selo sem fundo, borda ou raio');
+  assert.deepEqual(st.solid, ['rgb(244, 242, 236)', 'rgb(244, 242, 236)']);
+  for (const l of [st.caseLink, st.diag]) assert.deepEqual([l.bg, l.border], ['rgba(0, 0, 0, 0)', '0px']);
+  assert.equal(await page.$$eval('#exemplos .btn', (b) => b.length), 2);
+  assert.ok(st.greenFills.every((k) => k === 'waCatalogo'), `verde só no WhatsApp: ${st.greenFills}`);
+  await ctx.close();
+
+  // Celular: barra persistente (verde) e botões das provas (papel) convivem sem sobreposição.
+  const m = await open({ consent: { analytics: false, advertising: false }, viewport: MOBILE });
+  for (const sel of ['.catalog-example:not(.catalog-example--reverse) .catalog-btn-solid', '.catalog-example--reverse .catalog-btn-solid']) {
+    await m.page.locator(sel).scrollIntoViewIfNeeded();
+    await m.page.evaluate((s) => { const b = document.querySelector(s).getBoundingClientRect(); window.scrollBy(0, b.top - 300); }, sel);
+    await m.page.waitForTimeout(400);
+    const [btn, bar] = await Promise.all([m.page.locator(sel).boundingBox(), m.page.locator('.wa-float').boundingBox()]);
+    assert.equal(await barState(m.page), 'visible');
+    assert.ok(btn.y + btn.height < bar.y, `botão da prova acima da barra: ${btn.y + btn.height} < ${bar.y}`);
+    assert.ok(btn.height >= 44);
+  }
+  await m.ctx.close();
+});
+
+// ── Mensuração: section_viewed (#exemplos) e demo_completed (jornada do hero) ──
+// Relógio falso do Playwright: cada ciclo de ~12 s da demonstração roda sem esperar de verdade.
+const ACCEPT_A = { analytics: true, advertising: false };
+async function openClock(opts = {}) {
+  const ctx = await newContext(site, { consent: ACCEPT_A, extraInit: STUB, ...opts });
+  const page = await ctx.newPage();
+  const core = [];
+  const external = [];
+  ctx.on('request', (r) => {
+    const u = r.url();
+    if (u.includes('/api/funnel/')) core.push(u);
+    if (!/^(http:\/\/(lacabral\.test|127\.0\.0\.1)|data:)/.test(u) && !/fonts\.(googleapis|gstatic)\.com/.test(u)) external.push(u);
+  });
+  await page.clock.install();
+  await page.goto(`${site.base}/catalogo-digital`, { waitUntil: 'load' });
+  await page.waitForTimeout(400); // o IntersectionObserver entrega o estado inicial
+  await page.clock.pauseAt(new Date(Date.now() + 10 * 60 * 1000)); // daqui em diante só runFor avança o tempo
+  return { ctx, page, core, external };
+}
+const run = (page, ms) => page.clock.runFor(ms);
+const caps = (page, name) => page.evaluate((n) => window.__ph.captures.filter((c) => c.name === n), name);
+const show = (page, id) => page.evaluate((i) => document.getElementById(i).scrollIntoView({ behavior: 'instant', block: 'start' }), id).then(() => page.waitForTimeout(350));
+const top = (page) => page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' })).then(() => page.waitForTimeout(350));
+const setHidden = (page, hidden) => page.evaluate((h) => {
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => h });
+  document.dispatchEvent(new Event('visibilitychange'));
+}, hidden);
+
+for (const [lang, viewport] of [['pt', { width: 1280, height: 800 }], ['en', { width: 1280, height: 800 }], ['pt', MOBILE]]) {
+  test(`section_viewed (${lang} ${viewport.width}px): 50% da seção ou da tela, por 1 s, uma vez por carregamento, só com consentimento`, async () => {
+    const { ctx, page, core, external } = await openClock({ lang, viewport });
+    await run(page, 2000);
+    assert.deepEqual(await caps(page, 'section_viewed'), [], 'fora da tela: nada');
+
+    // Menos de 1 s na tela e sai: não conta.
+    await show(page, 'exemplos');
+    await run(page, 600);
+    assert.deepEqual(await caps(page, 'section_viewed'), []);
+    await top(page);
+    await run(page, 1500);
+    assert.deepEqual(await caps(page, 'section_viewed'), [], 'saiu antes de 1 s');
+
+    // 1 s seguido na tela: conta, com as propriedades mínimas.
+    await show(page, 'exemplos');
+    await run(page, 1200);
+    const ev = await caps(page, 'section_viewed');
+    assert.equal(ev.length, 1);
+    assert.deepEqual(ev[0].props, { event_layer: 'behavior', language: lang, page: 'catalogo-digital', section_id: 'examples' });
+
+    // Voltar, rolar e ficar de novo: nenhum evento a mais.
+    for (let i = 0; i < 3; i++) { await top(page); await show(page, 'exemplos'); await run(page, 1500); }
+    assert.equal((await caps(page, 'section_viewed')).length, 1, 'uma vez por carregamento');
+    // É alcance, não lead: nenhum outro tipo de evento além do possível demo_completed.
+    const names = await page.evaluate(() => [...new Set(window.__ph.captures.map((c) => c.name))]);
+    assert.ok(names.every((n) => ['section_viewed', 'demo_completed'].includes(n)), names.join());
+    assert.deepEqual(core, []);
+    assert.deepEqual(external, []);
+    await ctx.close();
+  });
+}
+
+test('section_viewed: aba oculta não conta; sem consentimento nada sai; aceite depois, com a seção na tela, conta uma vez', async () => {
+  const a = await openClock();
+  await show(a.page, 'exemplos');
+  await setHidden(a.page, true);
+  await run(a.page, 3000);
+  assert.deepEqual(await caps(a.page, 'section_viewed'), [], 'aba oculta');
+  await setHidden(a.page, false);
+  await run(a.page, 1200);
+  assert.equal((await caps(a.page, 'section_viewed')).length, 1);
+  await a.ctx.close();
+
+  const r = await openClock({ consent: REJECT });
+  await show(r.page, 'exemplos');
+  await run(r.page, 4000);
+  assert.deepEqual(await r.page.evaluate(() => window.__ph.captures), [], 'recusado: nada');
+  await r.ctx.close();
+
+  const n = await openClock({ consent: null });
+  await show(n.page, 'exemplos');
+  await run(n.page, 4000);
+  assert.deepEqual(await n.page.evaluate(() => window.__ph.captures), [], 'sem decisão: nada');
+  await n.page.click('#lacConsentBanner [data-act="accept"]');
+  await n.page.waitForTimeout(300);
+  await run(n.page, 1500);
+  assert.equal((await caps(n.page, 'section_viewed')).length, 1, 'aceite depois, seção ainda na tela');
+  await run(n.page, 3000);
+  assert.equal((await caps(n.page, 'section_viewed')).length, 1);
+  await n.ctx.close();
+});
+
+async function cycleOf(page) { // roda um ciclo inteiro e limpo a partir do começo de um ciclo
+  await run(page, 12100);
+}
+
+test('demo_completed: ciclo inteiro e limpo com o hero na tela dispara uma vez, com as propriedades mínimas', async () => {
+  for (const lang of ['pt', 'en']) {
+    const { ctx, page, core, external } = await openClock({ lang });
+    await run(page, 11000);
+    assert.deepEqual(await caps(page, 'demo_completed'), [], 'antes de completar o ciclo');
+    await run(page, 1500);
+    const ev = await caps(page, 'demo_completed');
+    assert.equal(ev.length, 1, lang);
+    assert.deepEqual(ev[0].props, { event_layer: 'behavior', language: lang, page: 'catalogo-digital', demo_id: 'catalog_order_journey' });
+    await run(page, 40000);
+    assert.equal((await caps(page, 'demo_completed')).length, 1, 'uma vez por carregamento');
+    assert.deepEqual(core, []);
+    assert.deepEqual(external, []);
+    await ctx.close();
+  }
+});
+
+test('demo_completed: pausa, aba oculta ou hero fora da tela no meio do ciclo anulam só aquele ciclo', async () => {
+  const cases = [
+    ['pausa do usuário', async (p) => {
+      await run(p, 5000);
+      await p.click('.catalog-demo__toggle');
+      await run(p, 3000);
+      await p.click('.catalog-demo__toggle');
+    }],
+    ['aba oculta', async (p) => {
+      await run(p, 4000);
+      await setHidden(p, true);
+      await run(p, 3000);
+      await setHidden(p, false);
+    }],
+    ['hero fora da tela', async (p) => {
+      await run(p, 4000);
+      await show(p, 'faq');
+      await run(p, 3000);
+      await top(p);
+    }],
+  ];
+  for (const [label, interrupt] of cases) {
+    const { ctx, page } = await openClock();
+    await interrupt(page);
+    await run(page, 9500); // fecha o ciclo interrompido
+    assert.deepEqual(await caps(page, 'demo_completed'), [], `${label}: o ciclo interrompido não conta`);
+    await cycleOf(page); // o ciclo seguinte, limpo, conta
+    assert.equal((await caps(page, 'demo_completed')).length, 1, `${label}: o ciclo limpo seguinte conta`);
+    await ctx.close();
+  }
+});
+
+test('demo_completed: sem consentimento nada sai; movimento reduzido e sem JavaScript não disparam', async () => {
+  const r = await openClock({ consent: REJECT });
+  await run(r.page, 40000);
+  assert.deepEqual(await r.page.evaluate(() => window.__ph.captures), []);
+  await r.ctx.close();
+
+  // Sem decisão e aceite no meio de um ciclo: conta no próximo ciclo inteiro, não antes.
+  const n = await openClock({ consent: null });
+  await run(n.page, 12500);
+  assert.deepEqual(await n.page.evaluate(() => window.__ph.captures), []);
+  await n.page.click('#lacConsentBanner [data-act="accept"]');
+  await n.page.waitForTimeout(300);
+  await run(n.page, 12500);
+  assert.equal((await caps(n.page, 'demo_completed')).length, 1);
+  await n.ctx.close();
+
+  const reduced = await site.browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1280, height: 800 } });
+  await reduced.addInitScript(([key]) => {
+    window.__LAC_ALLOW_AUTOMATION__ = true;
+    localStorage.setItem(key, JSON.stringify({ v: 1, analytics: true, advertising: false, ts: Date.now() }));
+  }, ['lac_consent_v1']);
+  await reduced.addInitScript(STUB);
+  await reduced.route(/posthog\.com|googletagmanager\.com|google-analytics\.com|doubleclick\.net|fonts\.(googleapis|gstatic)\.com/, (x) => x.abort('failed'));
+  const rp = await reduced.newPage();
+  await rp.clock.install();
+  await rp.goto(`${site.base}/catalogo-digital`, { waitUntil: 'load' });
+  await rp.waitForTimeout(400);
+  await run(rp, 40000);
+  assert.equal(await rp.$eval('.catalog-demo', (d) => d.classList.contains('is-live')), false);
+  assert.deepEqual(await rp.evaluate(() => window.__ph.captures.filter((c) => c.name === 'demo_completed')), []);
+  await reduced.close();
+
+  // Sem JavaScript: a animação nem liga; não há como emitir.
+  const noJs = await site.browser.newContext({ javaScriptEnabled: false, viewport: { width: 1280, height: 800 } });
+  const jp = await noJs.newPage();
+  const reqs = [];
+  noJs.on('request', (q) => reqs.push(q.url()));
+  await jp.goto(`${site.base}/catalogo-digital`);
+  assert.equal(await jp.$eval('.catalog-demo', (d) => d.classList.contains('is-live')), false);
+  assert.ok(reqs.every((u) => !/posthog|\/api\/funnel\//.test(u)));
+  await noJs.close();
 });

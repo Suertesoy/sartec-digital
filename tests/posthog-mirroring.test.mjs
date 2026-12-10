@@ -28,6 +28,8 @@ const ALLOWED = {
   // whatsapp_clicked é legado do Core; no PostHog o clique é contact_clicked (sem contagem dupla).
   contact_clicked: ['language', 'page', 'position', 'channel', 'cta_key'],
   lead_submitted: ['language', 'recommendation_path', 'outcome_mode'],
+  section_viewed: ['language', 'page', 'section_id'],
+  demo_completed: ['language', 'page', 'demo_id'],
 };
 for (const k of Object.keys(ALLOWED)) ALLOWED[k].push('event_layer');
 

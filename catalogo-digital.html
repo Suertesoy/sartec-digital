@@ -26,9 +26,9 @@
   <script src="attribution.js?v=1" defer></script>
   <script src="analytics.js?v=3" defer></script>
   <script src="google-tag.js?v=3" defer></script>
-  <script src="tracking.js?v=3" defer></script>
+  <script src="tracking.js?v=4" defer></script>
   <link rel="stylesheet" href="assets/css/tailwind.css?v=1" />
-  <link rel="stylesheet" href="styles.css?v=2.2" />
+  <link rel="stylesheet" href="styles.css?v=2.3" />
   <link rel="stylesheet" href="consent.css?v=2" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -84,20 +84,90 @@
           </div>
         </div>
 
-        <!-- Ilustração (não é um projeto real): nada aqui é clicável ou focável. -->
-        <figure class="catalog-mock">
-          <div class="catalog-mock__screen">
-            <p class="catalog-mock__category" data-i18n="catMockCategory">Categoria · Opções</p>
-            <div class="catalog-mock__photo" aria-hidden="true"></div>
-            <p class="catalog-mock__name" data-i18n="catMockName">Seu produto ou serviço</p>
-            <p class="catalog-mock__desc" data-i18n="catMockDesc">Foto, descrição e informações que ajudam a escolher.</p>
-            <ul class="catalog-mock__steps">
-              <li data-i18n="catMockExplore">Conhecer: ver detalhes</li>
-              <li data-i18n="catMockQuote">Orçar: adicionar à lista</li>
-              <li data-i18n="catMockBuy">Comprar: fazer o pedido</li>
-            </ul>
+        <!-- Exemplo ilustrativo (não é um projeto real): jornada de pedido fictícia.
+             Sem JavaScript ou com movimento reduzido fica a composição estática;
+             catalog-demo.js só liga a animação e o botão de pausa. Nada é enviado. -->
+        <figure class="catalog-mock" id="catalogDemo" aria-labelledby="catalogMockCap">
+          <p class="catalog-sr" data-i18n="catMockSr">Exemplo ilustrativo de um catálogo: o cliente escolhe um celular entre quatro produtos fictícios, vê os detalhes, escolhe cor e quantidade, adiciona à lista, confere o resumo e recebe uma confirmação simulada. Nenhum pedido é enviado.</p>
+          <p class="catalog-mock__badge" data-i18n="catMockBadge">Exemplo ilustrativo</p>
+
+          <div class="catalog-demo" aria-hidden="true">
+            <svg class="catalog-demo__defs" width="0" height="0" focusable="false">
+              <defs>
+                <symbol id="cdPhone" viewBox="0 0 64 64"><rect x="20" y="5" width="24" height="54" rx="6" fill="#0D1B16"/><rect x="23" y="9" width="18" height="46" rx="3" fill="#22C55E"/><rect x="26" y="15" width="12" height="3" rx="1.5" fill="#0D1B16" opacity=".35"/><circle cx="32" cy="32" r="5" fill="#F4F2EC"/><rect x="26" y="43" width="12" height="3" rx="1.5" fill="#0D1B16" opacity=".35"/></symbol>
+                <symbol id="cdLaptop" viewBox="0 0 64 64"><rect x="10" y="13" width="44" height="31" rx="3" fill="#0D1B16"/><rect x="13" y="16" width="38" height="25" rx="1.5" fill="#2A4A3A"/><rect x="25" y="24" width="14" height="9" rx="2" fill="#22C55E"/><path d="M4 47h56l-3 6H7z" fill="#C9C3B2"/><rect x="26" y="47" width="12" height="2" rx="1" fill="#9A947F"/></symbol>
+                <symbol id="cdHeadset" viewBox="0 0 64 64"><path d="M15 38V31a17 17 0 0 1 34 0v7" fill="none" stroke="#0D1B16" stroke-width="5" stroke-linecap="round"/><rect x="9" y="35" width="13" height="21" rx="6.5" fill="#22C55E"/><rect x="42" y="35" width="13" height="21" rx="6.5" fill="#22C55E"/><rect x="12.5" y="40" width="6" height="11" rx="3" fill="#0D1B16" opacity=".35"/><rect x="45.5" y="40" width="6" height="11" rx="3" fill="#0D1B16" opacity=".35"/></symbol>
+                <symbol id="cdWatch" viewBox="0 0 64 64"><rect x="24" y="3" width="16" height="58" rx="5" fill="#C9C3B2"/><circle cx="32" cy="32" r="16" fill="#0D1B16"/><circle cx="32" cy="32" r="12" fill="#F4F2EC"/><path d="M32 32v-7M32 32l5 3" stroke="#0D1B16" stroke-width="2" stroke-linecap="round" fill="none"/><circle cx="32" cy="24" r="1.4" fill="#22C55E"/></symbol>
+              </defs>
+            </svg>
+
+            <div class="catalog-demo__bar">
+              <img class="catalog-demo__mark" src="assets/la-cabral-symbol-green.png" alt="" width="830" height="544" />
+              <span class="catalog-demo__store" data-i18n="catMockStore">Loja de exemplo</span>
+              <span class="catalog-demo__cart">
+                <span data-i18n="catMockListTitle">Minha lista</span>
+                <b class="catalog-demo__count"><i>0</i><i>1</i></b>
+              </span>
+            </div>
+
+            <div class="catalog-demo__stage">
+              <!-- A · quatro produtos fictícios -->
+              <div class="catalog-demo__panel catalog-demo__panel--grid">
+                <div class="catalog-demo__cards">
+                  <div class="catalog-demo__card catalog-demo__card--phone"><svg viewBox="0 0 64 64"><use href="#cdPhone"/></svg><span data-i18n="catMockP1">Celular</span><i class="catalog-demo__tap"></i></div>
+                  <div class="catalog-demo__card"><svg viewBox="0 0 64 64"><use href="#cdLaptop"/></svg><span data-i18n="catMockP2">Notebook</span></div>
+                  <div class="catalog-demo__card"><svg viewBox="0 0 64 64"><use href="#cdHeadset"/></svg><span data-i18n="catMockP3">Fone</span></div>
+                  <div class="catalog-demo__card"><svg viewBox="0 0 64 64"><use href="#cdWatch"/></svg><span data-i18n="catMockP4">Relógio</span></div>
+                </div>
+                <p class="catalog-demo__static-list"><b data-i18n="catMockListTitle">Minha lista</b><span><span data-i18n="catMockListItem">Celular · Grafite</span> ×2</span></p>
+              </div>
+
+              <!-- B · detalhe, cor, quantidade e inclusão na lista -->
+              <div class="catalog-demo__panel catalog-demo__panel--detail">
+                <div class="catalog-demo__left">
+                  <div class="catalog-demo__phone"><span></span></div>
+                  <ul class="catalog-demo__chips">
+                    <li data-i18n="catMockD1">Tela ampla</li>
+                    <li data-i18n="catMockD2">Duas câmeras</li>
+                    <li data-i18n="catMockD3">Três cores</li>
+                  </ul>
+                </div>
+                <div class="catalog-demo__right">
+                  <p class="catalog-demo__pname" data-i18n="catMockP1">Celular</p>
+                  <p class="catalog-demo__label" data-i18n="catMockColor">Cor</p>
+                  <div class="catalog-demo__swatches">
+                    <span class="catalog-demo__swatch catalog-demo__swatch--green"><span class="catalog-demo__sr-name" data-i18n="catMockGreen">Verde</span></span>
+                    <span class="catalog-demo__swatch catalog-demo__swatch--graphite"><span class="catalog-demo__sr-name" data-i18n="catMockGraphite">Grafite</span><i class="catalog-demo__tap"></i></span>
+                    <span class="catalog-demo__swatch catalog-demo__swatch--sand"><span class="catalog-demo__sr-name" data-i18n="catMockSand">Areia</span></span>
+                  </div>
+                  <p class="catalog-demo__label" data-i18n="catMockQty">Quantidade</p>
+                  <div class="catalog-demo__qty"><span>−</span><b class="catalog-demo__num"><i>1</i><i>2</i></b><span class="catalog-demo__plus">+<i class="catalog-demo__tap"></i></span></div>
+                  <span class="catalog-demo__add"><span data-i18n="catMockAdd">Adicionar à lista</span><i class="catalog-demo__tap"></i></span>
+                </div>
+                <p class="catalog-demo__toast" data-i18n="catMockAdded">Adicionado à lista</p>
+              </div>
+
+              <!-- C · resumo -->
+              <div class="catalog-demo__panel catalog-demo__panel--summary">
+                <p class="catalog-demo__ptitle" data-i18n="catMockListTitle">Minha lista</p>
+                <div class="catalog-demo__row"><span class="catalog-demo__thumb"></span><span class="catalog-demo__rowname" data-i18n="catMockListItem">Celular · Grafite</span><b>×2</b></div>
+                <span class="catalog-demo__send"><span data-i18n="catMockSend">Enviar pedido</span><i class="catalog-demo__tap"></i></span>
+              </div>
+
+              <!-- D · confirmação simulada -->
+              <div class="catalog-demo__panel catalog-demo__panel--confirm">
+                <span class="catalog-demo__check">✓</span>
+                <p class="catalog-demo__ptitle" data-i18n="catMockConfirmTitle">Pedido simulado</p>
+                <p class="catalog-demo__confirm-text" data-i18n="catMockConfirmText">Confirmação de exemplo. Nada foi enviado.</p>
+              </div>
+            </div>
           </div>
-          <figcaption data-i18n="catMockCaption">Ilustração: o mesmo item, três próximos passos.</figcaption>
+
+          <button type="button" class="catalog-demo__toggle" aria-pressed="false" hidden>
+            <span class="catalog-demo__toggle-pause" data-i18n="catMockPause">Pausar animação</span>
+            <span class="catalog-demo__toggle-play" data-i18n="catMockPlay">Reproduzir animação</span>
+          </button>
+          <figcaption id="catalogMockCap" data-i18n="catMockCaption">Jornada de pedido fictícia. Nenhum pedido é enviado.</figcaption>
         </figure>
       </div>
     </section>
@@ -108,7 +178,7 @@
         <header class="section__head catalog-head" data-grid-occlude>
           <h2 data-i18n="catFormatsHeading">O que seu cliente precisa fazer no catálogo?</h2>
         </header>
-        <div class="catalog-formats">
+        <div class="catalog-formats" data-grid-scrim>
           <article class="catalog-format">
             <h3 class="catalog-format__title" id="formato-a">
               <span class="catalog-format__verb" data-i18n="catFormatAVerb">Conhecer</span>
@@ -134,8 +204,8 @@
             <a class="catalog-link" href="https://wa.me/5548991830112?text=Ol%C3%A1%21+Vim+pela+p%C3%A1gina+de+cat%C3%A1logo+digital+da+L+A+Cabral+e+quero+um+cat%C3%A1logo+para+vender+pelo+meu+pr%C3%B3prio+canal." target="_blank" rel="noopener noreferrer" data-wa-key="waCatalogoComprar" aria-describedby="formato-c" data-i18n="catFormatLink">Conversar sobre este formato</a>
           </article>
         </div>
-        <p class="catalog-formats__note" data-i18n="catFormatsNote">Os três formatos podem ser adaptados à sua marca e às suas regras.</p>
-        <div class="mid-page-cta catalog-mid">
+        <p class="catalog-formats__note" data-grid-scrim data-i18n="catFormatsNote">Os três formatos podem ser adaptados à sua marca e às suas regras.</p>
+        <div class="mid-page-cta catalog-mid" data-grid-scrim>
           <a href="/diagnostico" data-i18n="catDiagLink">Em dúvida? Faça o diagnóstico →</a>
           <p data-i18n="catDiagSupport">11 perguntas sobre a operação. Pede nome, e-mail e WhatsApp.</p>
         </div>
@@ -143,7 +213,7 @@
     </section>
 
     <!-- ═══ 3 · Exemplos ═══ -->
-    <section class="section chapter-grid" id="exemplos">
+    <section class="section chapter-grid" id="exemplos" data-track-section="examples">
       <div class="container">
         <header class="section__head catalog-head" data-grid-occlude>
           <h2 data-i18n="catExamplesHeading">Veja na prática</h2>
@@ -156,12 +226,12 @@
             <span class="catalog-badge" data-i18n="catSartecBadge">Projeto entregue · orçamento pelo WhatsApp</span>
             <p data-i18n="catSartecText">A pessoa monta a lista e a equipe confirma opções e valores pelo WhatsApp.</p>
             <div class="showcase__actions">
-              <a class="btn btn--ghost" href="case-sartec.html" data-i18n="catSartecBtn">Ver o projeto →</a>
+              <a class="btn catalog-btn-solid" href="https://www.sartecpapelaria.com.br/produtos.html" target="_blank" rel="noopener noreferrer"><span data-i18n="catSartecBtn">Ver o projeto →</span><span class="catalog-sr" data-i18n="catOpensNewTab"> (abre em nova guia)</span></a>
             </div>
           </div>
           <figure class="catalog-example__media">
-            <img class="catalog-shot" src="assets/case-sartec-desktop.jpg" alt="Página inicial do site da Sartec Papelaria, capturada em desktop." data-i18n-attr="alt:caseSartecShotAlt" loading="lazy" decoding="async" width="1600" height="900" />
-            <figcaption data-i18n="catSartecCaption">Captura da página inicial do site da Sartec.</figcaption>
+            <img class="catalog-shot" src="assets/case-sartec-produtos-desktop.jpg" alt="Página de produtos da Sartec Papelaria, com busca, categorias, o botão Minha lista e cartões de produtos com o botão Adicionar." data-i18n-attr="alt:catSartecShotAlt" loading="lazy" decoding="async" width="1280" height="720" />
+            <figcaption data-grid-scrim data-i18n="catSartecCaption">Captura da página de produtos do site da Sartec.</figcaption>
           </figure>
         </article>
 
@@ -171,7 +241,7 @@
             <span class="catalog-badge" data-i18n="catPescaBadge">Demonstração interativa</span>
             <p data-i18n="catPescaText">Da escolha do produto ao painel de pedidos.</p>
             <div class="showcase__actions">
-              <a class="btn btn--ghost" href="https://pescadelivery-env-demo-suertesoys-projects.vercel.app/pt" target="_blank" rel="noopener noreferrer" aria-describedby="catalogDemoNotice" data-i18n="catPescaBtn" data-i18n-attr="href:pescaDemoUrl">Explorar a demonstração</a>
+              <a class="btn catalog-btn-solid" href="https://pescadelivery-env-demo-suertesoys-projects.vercel.app/pt" target="_blank" rel="noopener noreferrer" aria-describedby="catalogDemoNotice" data-i18n="catPescaBtn" data-i18n-attr="href:pescaDemoUrl">Explorar a demonstração</a>
             </div>
             <p class="catalog-notice" id="catalogDemoNotice" data-i18n="catPescaNotice">Demonstração com dados fictícios. Pagamentos e comunicação são simulados: nada é cobrado nem enviado. Abre em nova guia.</p>
             <a class="catalog-link" href="case-pesca.html" data-i18n="catPescaCase">Ler o case →</a>
@@ -185,7 +255,6 @@
                 <img class="phone-preview__img" src="assets/cases/pesca-opcoes.webp" alt="Detalhe de um peixe com seletor de unidades e opções de preparo sem custo." data-i18n-attr="alt:pescaShot3Alt" loading="lazy" decoding="async" width="780" height="1688" />
               </div>
             </div>
-            <figcaption data-i18n="pescaGalleryNote">Capturas da loja pública em produção. O aviso “fechado agora” reflete o horário de funcionamento.</figcaption>
           </figure>
         </article>
       </div>
@@ -197,14 +266,14 @@
         <header class="section__head catalog-head" data-grid-occlude>
           <h2 data-i18n="catBenefitsHeading">Por que ter um catálogo próprio</h2>
         </header>
-        <ul class="catalog-benefits">
+        <div class="catalog-highlight">
+          <h3 data-i18n="catHighlightTitle">Menos tempo em atendimento</h3>
+          <p data-i18n="catHighlightText">Quando o cliente seleciona os itens e envia um pedido organizado, a equipe pode reduzir perguntas repetidas e gastar menos tempo entendendo o pedido.</p>
+        </div>
+        <ul class="catalog-benefits" data-grid-scrim>
           <li class="catalog-benefit">
             <h3 data-i18n="catBenefit1Title">Produtos bem apresentados</h3>
             <p data-i18n="catBenefit1Text">Informações reunidas e fáceis de percorrer.</p>
-          </li>
-          <li class="catalog-benefit">
-            <h3 data-i18n="catBenefit2Title">Pedidos com mais contexto</h3>
-            <p data-i18n="catBenefit2Text">Pode reduzir perguntas repetidas e organizar o que chega.</p>
           </li>
           <li class="catalog-benefit">
             <h3 data-i18n="catBenefit3Title">Sua marca e suas regras</h3>
@@ -224,7 +293,7 @@
         <header class="catalog-custom__head" data-grid-occlude>
           <h2 data-i18n="catCustomHeading">Adaptado ao seu negócio</h2>
         </header>
-        <div class="catalog-custom__body">
+        <div class="catalog-custom__body" data-grid-scrim>
           <p data-i18n="catCustom1">Identidade, categorias, informações de cada item, opções, próximo passo e integrações são definidos para a forma como sua empresa trabalha.</p>
           <p data-i18n="catCustom2">O projeto pode incluir uma área administrativa para você atualizar produtos, preços, informações e disponibilidade, conforme o escopo contratado.</p>
           <p data-i18n="catCustom3">É possível começar com uma solução mais simples e evoluí-la depois.</p>
@@ -239,7 +308,7 @@
           <h2 data-i18n="catMethodHeading">Você conversa com quem desenvolve</h2>
           <p data-i18n="footerAuthorship">Conduzida por Lucas Cabral.</p>
         </header>
-        <ol class="catalog-steps">
+        <ol class="catalog-steps" data-grid-scrim>
           <li class="catalog-step">
             <span class="catalog-step__num" aria-hidden="true">01</span>
             <h3 data-i18n="howStep1">Entendemos a operação</h3>
@@ -261,8 +330,10 @@
             <p data-i18n="howStep4Desc">Quando o projeto pede, acompanhamos o uso, ajustamos o que for preciso e identificamos novas oportunidades.</p>
           </li>
         </ol>
-        <p class="catalog-scope" data-i18n="catMethodScope">O escopo e o orçamento são definidos depois de entender como você vende.</p>
-        <a class="catalog-link" href="como-trabalhamos.html" data-i18n="catMethodLink">Como trabalhamos →</a>
+        <div class="catalog-method-foot" data-grid-scrim>
+          <p class="catalog-scope" data-i18n="catMethodScope">O escopo e o orçamento são definidos depois de entender como você vende.</p>
+          <a class="catalog-link" href="como-trabalhamos.html" data-i18n="catMethodLink">Como trabalhamos →</a>
+        </div>
       </div>
     </section>
 
@@ -272,7 +343,7 @@
         <header class="section__head" data-grid-occlude>
           <h2 data-i18n="catFaqHeading">Perguntas frequentes</h2>
         </header>
-        <div class="faq__list" id="faqList">
+        <div class="faq__list" id="faqList" data-grid-scrim>
           <div class="faq-item">
             <button type="button" class="faq-q" aria-expanded="false">
               <span data-i18n="catFaqQ1">Já vendo pelo WhatsApp. Preciso mudar?</span>
@@ -413,6 +484,7 @@
   </a>
 
   <script src="contact-config.js?v=2"></script>
-  <script src="script.js?v=2.5"></script>
+  <script src="script.js?v=2.6"></script>
+  <script src="catalog-demo.js?v=1"></script>
 </body>
 </html>
