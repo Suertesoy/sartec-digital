@@ -167,7 +167,7 @@ test('bases legais conforme diretrizes (consentimento para PostHog/Google; legí
   const pt = ptText();
   assert.match(pt, /art\. 7º, V/); assert.match(pt, /art\. 7º, IX/); assert.match(pt, /art\. 7º, I\)/); assert.match(pt, /art\. 7º, II/);
   assert.match(pt, /Qualificação comercial[\s\S]{0,200}Legítimo interesse[\s\S]{0,200}pode se opor/);
-  assert.match(pt, /PostHog e origem da visita[\s\S]{0,120}Consentimento/);
+  assert.match(pt, /PostHog, Google Analytics e origem da visita[\s\S]{0,160}Consentimento/);
 });
 
 test('retenção: prazos propostos, eliminação manual e nenhuma rotina automática declarada', () => {
@@ -234,12 +234,19 @@ test('pendências jurídicas ficam fora do site e do repositório público', () 
   assert.ok(!/pendências jurídicas|internal legal/i.test(policy));
 });
 
-test('Google Ads desativado: política e consentimento dizem a verdade (nada é enviado ao Google hoje)', async () => {
+test('Google Ads desativado e GA4 em modo negado: política e consentimento dizem a verdade', async () => {
   const pt = ptText(); const en = enText();
   assert.match(pt, /Tag do Google \(Google Ads\)\s+está preparada, mas\s+desativada no momento/);
-  assert.match(pt, /não carrega nenhum script do Google, não envia dados ao Google e não cria cookies do Google/);
+  assert.match(pt, /nenhuma conversão de anúncios é enviada ao Google Ads/);
+  assert.match(pt, /Antes de você decidir<\/strong>, ele roda em modo de consentimento negado|Antes de você decidir[\s\S]{0,60}modo de consentimento negado/);
+  assert.match(pt, /não cria cookies, não identifica você e mede as sessões de forma anônima/);
+  assert.match(pt, /apenas dois eventos: clique em contato por WhatsApp e conclusão do diagnóstico/);
+  assert.match(pt, /base legal desta medição[\s\S]{0,120}em avaliação/);
+  assert.ok(!/aprovad[ao] pel[oa] (jurídico|assessoria)|validad[ao] juridicamente/i.test(pt), 'sem afirmar aprovação jurídica');
   assert.match(en, /Google tag \(Google Ads\)\s+is prepared but\s+turned off for now/);
-  assert.match(pt, /Google\s+\(Google Ads\):\s+desativado no momento/); assert.match(en, /Google\s+\(Google Ads\):\s+turned off for now/);
+  assert.match(en, /no ad conversions are sent to Google Ads/);
+  assert.match(en, /sets no cookies, does not identify you and measures sessions anonymously/);
+  assert.match(pt, /Google Ads:\s+desativado no momento/); assert.match(en, /Google Ads:\s+turned off for now/);
   assert.ok(!/Usamos a Tag do Google|We use the Google tag/.test(pt + en), 'não pode dizer que usa a Tag do Google');
   for (const [lang, off] of [['pt', /desativada no momento/], ['en', /turned off for now/]]) {
     const ctx = await newContext(site, { lang });

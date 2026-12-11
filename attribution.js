@@ -144,7 +144,20 @@
     };
   }
 
-  window.LAC_ATTRIBUTION = { getSessionPayload: getSessionPayload };
+  // Parâmetros de campanha para a mensuração (PostHog): UTMs sempre (rótulos de campanha, em memória
+  // no documento de entrada ou do registro da sessão); gclid só com publicidade aceita.
+  // O gclid antes do aceite fica apenas em memória e nunca sai do navegador.
+  function getMeasurementParams() {
+    var out = {};
+    var rec = readStored() || memory;
+    if (!rec) return out;
+    CAMPAIGN_KEYS.forEach(function (k) { if (rec.campaign && rec.campaign[k]) out[k] = rec.campaign[k]; });
+    var ads = allowed().ads ? (rec.ads && rec.ads.gclid ? rec.ads : (memory && memory.id === rec.id ? memory.ads : null)) : null;
+    if (ads && ads.gclid) out.google_click_id = ads.gclid;
+    return out;
+  }
+
+  window.LAC_ATTRIBUTION = { getSessionPayload: getSessionPayload, getMeasurementParams: getMeasurementParams };
 
   if (window.LAC_CONSENT) window.LAC_CONSENT.subscribe(sync);
   sync();

@@ -1,4 +1,4 @@
-/* PostHog — comportamento/CRO, SOB CONSENTIMENTO.
+/* PostHog — comportamento/CRO: ANÔNIMO antes do aceite, identificável (local) após o aceite.
  *
  * O Funnel Core continua sendo a fonte de verdade de negócio; o PostHog só
  * recebe comportamento. Regras (decisões do Checkpoint 10.0A, mantidas):
@@ -8,20 +8,25 @@
  *  - best-effort: se o PostHog falhar ou for bloqueado, o site segue normalmente.
  *
  * Regras desta versão:
- *  - NÃO carrega nem inicializa nada até haver consentimento de "análise
- *    comportamental" (window.LAC_CONSENT). Revogar para a captura e apaga os
- *    dados locais do PostHog;
+ *  - ANTES do aceite: captura anônima, sem cookie e sem armazenamento local
+ *    (persistence: memory — cada página é uma visita nova, sem identificador
+ *    persistente). Envia UTMs da entrada (rótulos de campanha); o gclid fica só
+ *    em memória no navegador e NÃO é enviado;
+ *  - APÓS o aceite de "análise": persistence localStorage (identificador anônimo
+ *    do navegador, sem cookies) e UTMs da sessão em todos os eventos; com
+ *    "publicidade" aceita, o gclid também vai, na propriedade google_click_id.
+ *    Revogar volta ao modo anônimo (memory), reinicia o identificador e apaga os
+ *    dados locais ph_*;
  *  - só mede no domínio de PRODUÇÃO (site-env.js): não inicializa em Preview,
  *    localhost, file: nem em navegador automatizado — assim deploys de Preview e
  *    testes não contaminam o projeto real. Os testes liberam a lógica com
  *    window.__LAC_ALLOW_AUTOMATION__ e interceptam a rede;
  *  - Session Replay desligado nesta versão;
- *  - persistência em localStorage (compatível com navegação entre documentos
- *    HTML e atrelada ao consentimento; sem cookies);
  *  - a captura automática (pageview, cliques) é sanitizada em before_send e
  *    pelas opções de máscara do SDK: identificadores de clique de anúncios
- *    (gclid, gbraid, wbraid, fbclid…) nunca saem, nem em URLs, referrers,
- *    propriedades ou elementos; cliques em canais de contato (wa.me, tel:,
+ *    (gclid, gbraid, wbraid, fbclid…) nunca saem nas URLs, referrers, elementos
+ *    nem em propriedades automáticas; o único canal do gclid é a propriedade
+ *    explícita google_click_id (só com publicidade aceita); cliques em canais de contato (wa.me, tel:,
  *    mailto:) não são autocapturados (cobertos por contact_clicked).
  *
  * PENDENTE antes de publicar: confirmar que o token abaixo é o do projeto
@@ -34,7 +39,8 @@
   var API_HOST = 'https://us.i.posthog.com';
 
   var started = false; // posthog.init já foi chamado nesta página
-  var active = false;  // captura permitida agora (consentimento vigente)
+  var active = false;  // captura ativa (anônima antes do aceite; com identificador local após o aceite)
+  var currentPersistence = 'memory';
 
   // ── ambiente ───────────────────────────────────────────────────────
   // Só o domínio de produção mede (site-env.js). Preview, localhost, file: e navegador
@@ -91,12 +97,18 @@
   }
 
   // ── ciclo de vida ──────────────────────────────────────────────────
+  function consentNow() {
+    try { return window.LAC_CONSENT ? window.LAC_CONSENT.get() : {}; } catch (_) { return {}; }
+  }
+
+  function persistenceFor(c) { return c && c.analytics ? 'localStorage' : 'memory'; }
+
   function config() {
     return {
       api_host: API_HOST,
       defaults: '2026-05-30',
       person_profiles: 'identified_only',
-      persistence: 'localStorage',
+      persistence: persistenceFor(consentNow()),
       cross_subdomain_cookie: false,
       // Replay desligado nesta primeira versão.
       disable_session_recording: true,
@@ -124,12 +136,10 @@
   function start() {
     try {
       if (blockedEnvironment()) return;
-      if (started) {
-        try { if (window.posthog && window.posthog.opt_in_capturing) window.posthog.opt_in_capturing({ captureEventName: false }); } catch (_) { /* no-op */ }
-        active = true;
-        return;
-      }
+      if (started) return;
       started = true;
+      currentPersistence = persistenceFor(consentNow());
+      if (currentPersistence === 'memory') clearLocalData(); // sobra de visita anterior sem consentimento vigente
 
       // Snippet oficial do PostHog (HTML / Web JavaScript), sem alterações.
       !function(t,e){var o,n,p,r;e.__SV||(window.posthog && window.posthog.__loaded)||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}p||((p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",p.onerror=function(){p=null},(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r));var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],Object.defineProperty(u,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e}}),Object.defineProperty(u.people,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(){return u.toString(1)+".people (stub)"}}),o="gu mu yu bu ku init Qu Zu Wu Vu Yu el Gu ec zu lc uc cc hc dc vc capture getExtension Ju fu mc calculateEventProperties gc register register_once register_for_session unregister unregister_for_session wc Uu yc getFeatureFlag getFeatureFlagPayload getFeatureFlagResult getAllFeatureFlags isFeatureEnabled reloadFeatureFlags updateFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSurveysLoaded onSessionId getSurveys getActiveMatchingSurveys onActiveMatchingSurveysChanged renderSurvey displaySurvey cancelPendingSurvey canRenderSurvey canRenderSurveyAsync kc identify setPersonProperties unsetPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags resetGroupPropertiesForFlags reset Sc shutdown setIdentity clearIdentity get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException addExceptionStep captureLog startExceptionAutocapture stopExceptionAutocapture loadToolbar get_property getSessionProperty bc rc createPersonProfile setInternalOrTestUser Cu xu opt_in_capturing opt_out_capturing $u has_opted_in_capturing has_opted_out_capturing get_explicit_consent_status is_capturing clear_opt_in_out_capturing nc debug il Os getPageViewId captureTraceFeedback captureTraceMetric Nu".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
@@ -151,15 +161,40 @@
     } catch (_) { /* no-op */ }
   }
 
-  function stop() {
-    active = false;
-    if (!started) return;
-    try { if (window.posthog && window.posthog.opt_out_capturing) window.posthog.opt_out_capturing(); } catch (_) { /* no-op */ }
-    clearLocalData();
+  // Parâmetros de campanha como propriedades de todos os eventos da sessão (UTMs sempre;
+  // gclid só com publicidade aceita). Em modo anônimo ficam apenas em memória.
+  function registerAttribution(snap) {
+    try {
+      var ph = window.posthog;
+      if (!ph || typeof ph.register !== 'function') return;
+      var p = (window.LAC_ATTRIBUTION && window.LAC_ATTRIBUTION.getMeasurementParams && window.LAC_ATTRIBUTION.getMeasurementParams()) || {};
+      if (!snap || !snap.advertising) delete p.google_click_id;
+      if (Object.keys(p).length) ph.register(p);
+      if (!p.google_click_id && typeof ph.unregister === 'function') ph.unregister('google_click_id');
+    } catch (_) { /* best-effort */ }
   }
 
+  // Aplica o consentimento: sem aceite = anônimo (memory); com análise = localStorage.
   function onConsent(snap) {
-    if (snap && snap.analytics) start(); else stop();
+    snap = snap || {};
+    if (blockedEnvironment()) return;
+    start();
+    if (!started) return;
+    try {
+      var want = persistenceFor(snap);
+      var ph = window.posthog;
+      if (ph && want !== currentPersistence) {
+        var wasLocal = currentPersistence === 'localStorage';
+        currentPersistence = want;
+        if (typeof ph.set_config === 'function') ph.set_config({ persistence: want });
+        if (wasLocal && want === 'memory') {
+          // Revogação: novo identificador anônimo em memória e sem dados locais.
+          try { if (typeof ph.reset === 'function') ph.reset(); } catch (_) { /* no-op */ }
+          clearLocalData();
+        }
+      }
+    } catch (_) { /* best-effort */ }
+    registerAttribution(snap);
   }
 
   // API para o restante do site: capture() respeita consentimento e nunca lança.
