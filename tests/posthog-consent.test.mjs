@@ -11,7 +11,7 @@ after(async () => { await site?.close(); });
 
 // Stub do posthog que registra init/capture/opt_*; não toca a rede.
 const STUB = () => {
-  window.__ph = { inits: [], captures: [], optOut: 0, optIn: 0, identifies: 0 };
+  window.__ph = { inits: [], captures: [], optOut: 0, optIn: 0, identifies: 0, configs: [], resets: 0, registers: [] };
   window.posthog = {
     __loaded: true,
     init: (token, cfg) => window.__ph.inits.push({ token, cfg }),
@@ -20,6 +20,10 @@ const STUB = () => {
     opt_in_capturing: () => { window.__ph.optIn++; },
     has_opted_out_capturing: () => false,
     identify: () => { window.__ph.identifies++; },
+    set_config: (c) => { window.__ph.configs.push(c); },
+    reset: () => { window.__ph.resets++; },
+    register: (p) => { window.__ph.registers.push(p); },
+    unregister: () => {},
   };
 };
 
@@ -33,24 +37,29 @@ async function open(consent, path = '/index.html', opts = {}) {
 }
 const ph = (page) => page.evaluate(() => window.__ph);
 
-test('sem consentimento: PostHog não inicializa nem faz requisição (todas as páginas)', async () => {
+test('sem consentimento: PostHog mede de forma anônima (persistence memory), sem cookie nem dado local ph_*', async () => {
   const ctx = await newContext(site, { extraInit: STUB });
   const page = await ctx.newPage();
-  const requests = [];
-  page.on('request', (r) => requests.push(r.url()));
   for (const p of ['/index.html', '/solucoes.html', '/case-pesca.html', '/diagnostico']) {
     await page.goto(`${site.base}${p}`, { waitUntil: 'domcontentloaded' });
-    await page.waitForTimeout(150);
-    assert.equal((await ph(page)).inits.length, 0, `${p}: init sem consentimento`);
-    assert.equal(requests.filter((u) => /posthog/.test(u)).length, 0, `${p}: requisição ao PostHog`);
+    const s = await ph(page);
+    assert.equal(s.inits.length, 1, `${p}: init anônimo`);
+    assert.equal(s.inits[0].cfg.persistence, 'memory', `${p}: sem armazenamento`);
+    assert.equal(s.inits[0].cfg.disable_session_recording, true);
+    assert.equal(s.identifies, 0);
+    assert.equal(await page.evaluate(() => Object.keys(localStorage).filter((k) => /^ph_/.test(k)).length), 0);
+    assert.equal(await page.evaluate(() => document.cookie.split(';').filter((c) => /ph_|_ga/.test(c)).length), 0);
   }
   await ctx.close();
 });
 
-test('recusa explícita: continua sem PostHog; só publicidade aceita também não inicializa', async () => {
+test('recusa explícita ou só publicidade: continua anônimo (memory), nunca localStorage', async () => {
   for (const consent of [{ analytics: false, advertising: false }, { analytics: false, advertising: true }]) {
     const { ctx, page } = await open(consent);
-    assert.equal((await ph(page)).inits.length, 0);
+    const s = await ph(page);
+    assert.equal(s.inits.length, 1);
+    assert.equal(s.inits[0].cfg.persistence, 'memory');
+    assert.ok(!s.registers.some((p) => 'google_click_id' in p));
     await ctx.close();
   }
 });
@@ -65,38 +74,42 @@ test('análise aceita: inicializa uma vez, com token/host US e sem identify()', 
   await ctx.close();
 });
 
-test('aceite tardio: nada antes do clique; init logo depois; revogar para a captura e limpa dados locais', async () => {
+test('aceite tardio: anônimo antes do clique; passa a localStorage no aceite; revogar volta a memory, reinicia o id e limpa ph_*', async () => {
   const { ctx, page } = await open(null);
-  assert.equal((await ph(page)).inits.length, 0);
+  assert.equal((await ph(page)).inits.length, 1);
+  assert.equal((await ph(page)).inits[0].cfg.persistence, 'memory');
   await page.evaluate(() => { localStorage.setItem('ph_phc_x_posthog', '{"distinct_id":"abc"}'); });
   await page.click('#lacConsentBanner [data-act="accept"]');
-  assert.equal((await ph(page)).inits.length, 1, 'init após o aceite');
+  let s = await ph(page);
+  assert.equal(s.inits.length, 1, 'sem novo init');
+  assert.equal(s.configs.at(-1).persistence, 'localStorage', 'identificador local após o aceite');
   assert.equal(await page.evaluate(() => window.LAC_ANALYTICS.isActive()), true);
 
   await page.click('.consent-footer-link');
   await page.click('#lacConsentModal [data-act="rejectAll"]');
-  const s = await ph(page);
-  assert.equal(s.optOut, 1, 'opt_out_capturing ao revogar');
-  assert.equal(await page.evaluate(() => window.LAC_ANALYTICS.isActive()), false);
-  assert.equal(await page.evaluate(() => window.LAC_ANALYTICS.capture('x', {})), false, 'capture bloqueado após revogar');
+  s = await ph(page);
+  assert.equal(s.configs.at(-1).persistence, 'memory');
+  assert.equal(s.resets, 1, 'novo identificador anônimo');
+  assert.equal(s.optOut, 0, 'não há mais opt-out: segue anônimo');
+  assert.equal(await page.evaluate(() => window.LAC_ANALYTICS.isActive()), true);
   assert.equal(await page.evaluate(() => Object.keys(localStorage).filter((k) => /^ph_/.test(k)).length), 0, 'dados locais ph_* apagados');
 
-  // Reaceitar na mesma página reabilita sem reinicializar.
   await page.click('.consent-footer-link');
   await page.click('#lacConsentModal [data-act="acceptAll"]');
   assert.equal((await ph(page)).inits.length, 1);
-  assert.equal(await page.evaluate(() => window.LAC_ANALYTICS.isActive()), true);
+  assert.equal((await ph(page)).configs.at(-1).persistence, 'localStorage');
   await ctx.close();
 });
 
-test('revogação em uma página vale na próxima (preferência persistida)', async () => {
+test('revogação em uma página vale na próxima: a nova página inicia anônima (memory)', async () => {
   const { ctx, page } = await open({ analytics: true, advertising: false });
   await page.click('.consent-footer-link');
   await page.click('#lacConsentModal [data-act="rejectAll"]');
   await page.goto(`${site.base}/sobre.html`, { waitUntil: 'domcontentloaded' });
   assert.equal(JSON.parse(await page.evaluate((k) => localStorage.getItem(k), CONSENT_KEY)).analytics, false);
-  assert.equal(await page.evaluate(() => window.LAC_ANALYTICS.isActive()), false, 'nova página não reativa a captura');
-  assert.equal((await ph(page)).inits.length, 0, 'sem novo init');
+  const s = await ph(page);
+  assert.equal(s.inits.length, 1);
+  assert.equal(s.inits[0].cfg.persistence, 'memory');
   await ctx.close();
 });
 
@@ -177,8 +190,8 @@ test('autocapture/propriedades automáticas: IDs de anúncio e dados de contato 
   await ctx.close();
 });
 
-test('diagnóstico: eventos só chegam ao PostHog com consentimento; Core recebe sempre', async () => {
-  for (const [consent, expectPh] of [[{ analytics: false, advertising: false }, false], [{ analytics: true, advertising: false }, true]]) {
+test('diagnóstico: eventos chegam ao PostHog (anônimos sem consentimento) e o Core recebe sempre', async () => {
+  for (const [consent, expectPh] of [[{ analytics: false, advertising: false }, true], [{ analytics: true, advertising: false }, true]]) {
     const ctx = await newContext(site, { consent, extraInit: STUB });
     const page = await ctx.newPage();
     const core = await mockCore(page);

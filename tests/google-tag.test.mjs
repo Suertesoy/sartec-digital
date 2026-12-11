@@ -69,7 +69,7 @@ test('Preview e hosts não-produção não carregam a tag nem medem (mesmo com c
   await ctx.close();
 });
 
-test('produção (humano, sem automação) com consentimento de publicidade: a Tag do Google NÃO carrega (desativada)', async () => {
+test('produção (humano, sem automação) com consentimento de publicidade: a Tag do Google Ads NÃO carrega (desativada); só o GA4 (G-) carrega', async () => {
   const ctx = await site.browser.newContext();
   await ctx.addInitScript((key) => {
     localStorage.setItem(key, JSON.stringify({ v: 1, analytics: true, advertising: true, ts: Date.now() }));
@@ -83,10 +83,10 @@ test('produção (humano, sem automação) com consentimento de publicidade: a T
   await page.waitForTimeout(400);
   assert.equal(await page.evaluate(() => window.LAC_ENV.measurementAllowed()), true, 'host de produção');
   assert.equal(await page.evaluate(() => window.LAC_GOOGLE.isEnabled()), false);
-  assert.equal(await page.evaluate(() => typeof window.dataLayer), 'undefined');
+  assert.equal(await page.evaluate(() => JSON.stringify(window.dataLayer || []).includes('AW-')), false, 'nada do Ads no dataLayer');
   assert.equal(await page.evaluate(() => window.LAC_GOOGLE.conversion('contact')), false);
   assert.equal(await page.evaluate(() => document.cookie.includes('_gcl_')), false);
-  assert.equal(google.length, 0, 'nenhuma requisição ao Google');
+  assert.deepEqual(google, ['https://www.googletagmanager.com/gtag/js?id=G-LEDXY02Z15'], 'só o GA4; nenhuma requisição do Google Ads');
   // A chave não pode ser ligada fora dos testes (sem a flag de automação).
   assert.equal(await page.evaluate(() => window.LAC_GOOGLE.configure({ activate: true, tagId: 'AW-18584503044' })), false);
   assert.equal(await page.evaluate(() => window.LAC_GOOGLE.isEnabled()), false);
@@ -111,8 +111,8 @@ test('configurado mas sem consentimento de publicidade: nada carrega (Consent Mo
   for (const consent of [null, { analytics: true, advertising: false }, { analytics: false, advertising: false }]) {
     const { ctx, page, requests } = await open(consent, { configure: true });
     await page.waitForTimeout(200);
-    assert.equal(requests.length, 0, `consent=${JSON.stringify(consent)}`);
-    assert.equal(await page.evaluate(() => typeof window.dataLayer), 'undefined');
+    assert.ok(!requests.some((u) => /id=AW-/.test(u)), `consent=${JSON.stringify(consent)}`);
+    assert.equal(await page.evaluate(() => JSON.stringify(window.dataLayer || []).includes('AW-')), false);
     assert.equal(await page.evaluate(() => window.LAC_GOOGLE.conversion('contact')), false);
     await ctx.close();
   }
@@ -122,7 +122,9 @@ test('com publicidade aceita: carrega gtag.js; consent default=denied antes do u
   const { ctx, page, requests } = await open({ analytics: false, advertising: true }, { configure: true });
   await page.waitForTimeout(200);
   assert.ok(requests.some((u) => u.startsWith('https://www.googletagmanager.com/gtag/js?id=AW-18584503044')), 'carrega gtag.js');
-  const d = await dl(page);
+  // O GA4 (consent mode) já usa o dataLayer; aqui interessa só o trecho do Ads (a partir do último default).
+  const all = await dl(page);
+  const d = all.slice(all.map((e) => e[1]).lastIndexOf('default'));
   const order = d.map((e) => `${e[0]}:${e[1] && e[1].constructor === String ? e[1] : ''}`);
   assert.ok(order.indexOf('consent:default') < order.indexOf('consent:update'), 'default antes do update');
   assert.ok(order.indexOf('consent:update') < order.indexOf('config:AW-18584503044'), 'update antes do config');
@@ -130,7 +132,7 @@ test('com publicidade aceita: carrega gtag.js; consent default=denied antes do u
   assert.deepEqual(d.find((e) => e[1] === 'update')[2], { ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted' }, 'analytics_storage fica negado');
   const cfg = d.find((e) => e[0] === 'config');
   assert.equal(cfg[2].allow_enhanced_conversions, false);
-  assert.ok(!requests.some((u) => /G-[A-Z0-9]{6,}|GTM-/.test(u)), 'sem GA4/GTM');
+  assert.ok(!requests.some((u) => /GTM-/.test(u)), 'sem GTM');
   await ctx.close();
 });
 

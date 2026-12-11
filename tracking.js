@@ -115,10 +115,17 @@
     return out;
   }
 
+  // GA4 (consent mode): só contact_clicked (WhatsApp) e diagnostic_completed; independe do PostHog.
+  function ga4(name, safe) {
+    try { if (window.LAC_GA4) window.LAC_GA4.event(name, safe); } catch (_) { /* no-op */ }
+  }
+
   function emit(name, props) {
     try {
       var safe = sanitize(name, props);
-      if (!safe || !window.LAC_ANALYTICS) return false;
+      if (!safe) return false;
+      if (name === 'contact_clicked' || name === 'diagnostic_completed') ga4(name, safe);
+      if (!window.LAC_ANALYTICS) return false;
       return window.LAC_ANALYTICS.capture(name, safe);
     } catch (_) { return false; } // instrumentação nunca interrompe a experiência
   }

@@ -131,14 +131,14 @@ test('deduplicação: duplo clique = 1 evento; clique do meio conta; botão dire
   await ctx.close();
 });
 
-test('sem consentimento de análise: nenhum evento, mas o link funciona normalmente', async () => {
+test('sem consentimento de análise: o evento sai anônimo (memory) e o link funciona normalmente', async () => {
   const ctx = await newContext(site, { consent: { analytics: false, advertising: false }, extraInit: STUB });
   const page = await ctx.newPage();
   await page.goto(urlOf('index.html'), { waitUntil: 'domcontentloaded' });
   const [popup] = await Promise.all([ctx.waitForEvent('page'), page.click('.wa-float')]);
   assert.match(popup.url(), /wa\.me\/5548991830112/);
   await popup.close();
-  assert.equal((await caps(page)).length, 0);
+  assert.deepEqual((await caps(page)).map((e) => e.name), ['contact_clicked']);
   await ctx.close();
 });
 
@@ -179,10 +179,10 @@ test('case_viewed: aceite tardio na própria página registra a visualização a
   const ctx = await newContext(site, { extraInit: STUB });
   const page = await ctx.newPage();
   await page.goto(urlOf('case-pesca.html'), { waitUntil: 'domcontentloaded' });
-  assert.equal((await caps(page)).length, 0);
+  assert.equal((await caps(page)).filter((e) => e.name === 'case_viewed').length, 1, 'anônimo na carga');
   await page.click('#lacConsentBanner [data-act="accept"]');
   await page.waitForTimeout(100);
-  assert.equal((await caps(page)).filter((e) => e.name === 'case_viewed').length, 1);
+  assert.equal((await caps(page)).filter((e) => e.name === 'case_viewed').length, 1, 'o aceite não repete a visualização');
   await ctx.close();
 });
 
@@ -272,14 +272,15 @@ test('lead_submitted: erro de rede e reenvio bem-sucedido contam UMA vez; repeti
   await ctx.close();
 });
 
-test('sem consentimento: o diagnóstico conclui, o Core persiste e nenhum lead_submitted sai para PostHog/Google', async () => {
+test('sem consentimento: o diagnóstico conclui, o Core persiste, o PostHog recebe só anônimo e nada vai ao Google Ads', async () => {
   const ctx = await newContext(site, { consent: { analytics: false, advertising: false }, extraInit: STUB });
   const page = await ctx.newPage();
   const core = await mockCore(page);
   await page.goto(urlOf('diagnostico.html'), { waitUntil: 'domcontentloaded' });
   await runDiagnostic(page);
   assert.equal(core.filter((c) => c.kind === 'submit').length, 1);
-  assert.equal((await caps(page)).length, 0);
+  assert.ok((await caps(page)).length > 0, 'medição anônima');
+  assert.equal(await page.evaluate(() => window.LAC_GOOGLE.isEnabled()), false, 'Google Ads segue desativado');
   await ctx.close();
 });
 

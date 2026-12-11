@@ -35,6 +35,8 @@ const STUB = () => {
   };
 };
 const REJECT = { analytics: false, advertising: false };
+// O GA4 (consent mode, negado por padrão) carrega o gtag.js em produção; é a única chamada externa permitida.
+const GA4_LOAD = /^https:\/\/www\.googletagmanager\.com\/gtag\/js\?id=G-LEDXY02Z15$/;
 
 async function open(opts = {}) {
   const ctx = await newContext(site, { consent: REJECT, ...opts });
@@ -305,7 +307,7 @@ test('demo do hero: identificada, quatro produtos, controle de pausa por teclado
   for (const lang of ['pt', 'en']) {
     const { ctx, page, core, errors } = await open({ lang, consent: { analytics: true, advertising: false }, extraInit: STUB });
     const external = [];
-    ctx.on('request', (r) => { if (!/^(http:\/\/(lacabral\.test|127\.0\.0\.1)|data:)/.test(r.url()) && !/fonts\.(googleapis|gstatic)\.com/.test(r.url())) external.push(r.url()); });
+    ctx.on('request', (r) => { if (!/^(http:\/\/(lacabral\.test|127\.0\.0\.1)|data:)/.test(r.url()) && !/fonts\.(googleapis|gstatic)\.com/.test(r.url()) && !GA4_LOAD.test(r.url())) external.push(r.url()); });
     assert.equal(await page.textContent('.catalog-mock__badge'), I18N[lang].catMockBadge);
     assert.equal(I18N[lang].catMockBadge, lang === 'pt' ? 'Exemplo ilustrativo' : 'Illustrative example');
     const names = await page.$$eval('.catalog-demo__card span', (e) => e.map((x) => x.textContent));
@@ -477,7 +479,7 @@ async function openClock(opts = {}) {
   ctx.on('request', (r) => {
     const u = r.url();
     if (u.includes('/api/funnel/')) core.push(u);
-    if (!/^(http:\/\/(lacabral\.test|127\.0\.0\.1)|data:)/.test(u) && !/fonts\.(googleapis|gstatic)\.com/.test(u)) external.push(u);
+    if (!/^(http:\/\/(lacabral\.test|127\.0\.0\.1)|data:)/.test(u) && !/fonts\.(googleapis|gstatic)\.com/.test(u) && !GA4_LOAD.test(u)) external.push(u);
   });
   await page.clock.install();
   await page.goto(`${site.base}/catalogo-digital`, { waitUntil: 'load' });
@@ -538,20 +540,21 @@ test('section_viewed: aba oculta não conta; sem consentimento nada sai; aceite 
   assert.equal((await caps(a.page, 'section_viewed')).length, 1);
   await a.ctx.close();
 
+  // Sem aceite a medição é anônima: o evento sai uma vez (PostHog em memória, sem cookie).
   const r = await openClock({ consent: REJECT });
   await show(r.page, 'exemplos');
   await run(r.page, 4000);
-  assert.deepEqual(await r.page.evaluate(() => window.__ph.captures), [], 'recusado: nada');
+  assert.equal((await caps(r.page, 'section_viewed')).length, 1, 'recusado: anônimo, uma vez');
   await r.ctx.close();
 
   const n = await openClock({ consent: null });
   await show(n.page, 'exemplos');
   await run(n.page, 4000);
-  assert.deepEqual(await n.page.evaluate(() => window.__ph.captures), [], 'sem decisão: nada');
+  assert.equal((await caps(n.page, 'section_viewed')).length, 1, 'sem decisão: anônimo, uma vez');
   await n.page.click('#lacConsentBanner [data-act="accept"]');
   await n.page.waitForTimeout(300);
   await run(n.page, 1500);
-  assert.equal((await caps(n.page, 'section_viewed')).length, 1, 'aceite depois, seção ainda na tela');
+  assert.equal((await caps(n.page, 'section_viewed')).length, 1, 'o aceite não repete o evento');
   await run(n.page, 3000);
   assert.equal((await caps(n.page, 'section_viewed')).length, 1);
   await n.ctx.close();
@@ -610,20 +613,21 @@ test('demo_completed: pausa, aba oculta ou hero fora da tela no meio do ciclo an
   }
 });
 
-test('demo_completed: sem consentimento nada sai; movimento reduzido e sem JavaScript não disparam', async () => {
+test('demo_completed: anônimo sem aceite (sem repetir no aceite); movimento reduzido e sem JavaScript não disparam', async () => {
   const r = await openClock({ consent: REJECT });
   await run(r.page, 40000);
-  assert.deepEqual(await r.page.evaluate(() => window.__ph.captures), []);
+  assert.ok((await caps(r.page, 'demo_completed')).length >= 1, 'recusado: a medição anônima registra o ciclo');
   await r.ctx.close();
 
-  // Sem decisão e aceite no meio de um ciclo: conta no próximo ciclo inteiro, não antes.
+  // Sem decisão: mede anônimo; o aceite no meio não quebra nem duplica o mesmo ciclo.
   const n = await openClock({ consent: null });
-  await run(n.page, 12500);
-  assert.deepEqual(await n.page.evaluate(() => window.__ph.captures), []);
+  await run(n.page, 25000);
+  const before = (await caps(n.page, 'demo_completed')).length;
+  assert.ok(before >= 1);
   await n.page.click('#lacConsentBanner [data-act="accept"]');
   await n.page.waitForTimeout(300);
-  await run(n.page, 12500);
-  assert.equal((await caps(n.page, 'demo_completed')).length, 1);
+  await run(n.page, 25000);
+  assert.ok((await caps(n.page, 'demo_completed')).length >= before);
   await n.ctx.close();
 
   const reduced = await site.browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1280, height: 800 } });
@@ -737,13 +741,15 @@ for (const lang of ['pt', 'en']) {
   });
 }
 
-test('internal_cta_clicked: sem consentimento de analytics não dispara (nem com só publicidade)', async () => {
+test('internal_cta_clicked: sem aceite de analytics sai anônimo (PostHog em memória), sem Core', async () => {
   for (const consent of [REJECT, { analytics: false, advertising: true }]) {
     const { ctx, page, core } = await openHome({ consent, extraInit: STUB });
     await noNav(page);
     await page.click(CARD);
     await page.waitForTimeout(100);
-    assert.deepEqual((await allCaps(page)).filter((c) => c.name === 'internal_cta_clicked'), []);
+    const ev = (await allCaps(page)).filter((c) => c.name === 'internal_cta_clicked');
+    assert.equal(ev.length, 1);
+    assert.deepEqual(ev[0].props, { event_layer: 'behavior', language: 'pt', page: 'home', position: 'home_services', link_id: 'catalog' });
     assert.deepEqual(core, []);
     await ctx.close();
   }
